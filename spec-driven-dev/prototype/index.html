@@ -1,0 +1,3389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi-Agent Platform · Design v2.0</title>
+
+  <!--
+  ============================================================
+  UI/UX Pro Max · 设计日志
+  设计引擎: UI/UX Pro Max v2.5 | AI-Native UI + Real-Time Monitoring
+  规范基线: ui-ux-design.md v2.0
+
+  设计原则:
+  1. AI Native First — 流式文本渲染、打字指示器、Thinking 状态可视化
+  2. 状态可见性 — Agent 生命周期全程可视化，实时状态脉冲指示器
+  3. 清晰优先 — 分步向导、渐进式披露、信息层级分明
+  4. 数据驱动 — Dashboard 优先展示关键指标，趋势箭头、KPI 卡片
+  5. 一致可靠 — Ant Design 5 Token 系统统一驱动
+  6. 反馈闭环 — 赞/踩、置信度提示条
+
+  质量门自检:
+  [✓] 品牌一致: #2563EB / #6366F1 / #F97316 设计系统
+  [✓] AI-Native: 流式文本、打字指示器、Tool Call 通知、置信度提示
+  [✓] 信息密度: 中高密度 Dashboard 数据展示
+  [✓] 状态可见: Agent 状态脉冲动画 + 实时指示器
+  [✓] 响应式: 3 断点 (1024px/768px/576px)
+  [✓] 可访问性: prefers-reduced-motion + aria-labels
+  ============================================================
+  -->
+
+  <!-- React 18 + Babel standalone (pinned) -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ================================================================
+       DESIGN TOKENS v2.0 — AI-Native UI + Real-Time Monitoring
+       ================================================================ */
+    :root {
+      /* ---- Brand Colors ---- */
+      --color-primary: #2563EB;
+      --color-primary-hover: #1D4ED8;
+      --color-primary-active: #1E40AF;
+      --color-secondary: #3B82F6;
+      --color-accent: #F97316;
+      --color-accent-hover: #EA580C;
+      --color-ai-accent: #6366F1;
+      --color-ai-accent-hover: #4F46E5;
+
+      /* ---- Neutral Colors ---- */
+      --color-bg: #F8FAFC;
+      --color-bg-elevated: #FFFFFF;
+      --color-bg-hover: #F1F5F9;
+      --color-bg-muted: #E9EFF8;
+      --color-border: #E2E8F0;
+      --color-border-light: #F1F5F9;
+      --color-text: #1E293B;
+      --color-text-secondary: #64748B;
+      --color-text-tertiary: #94A3B8;
+      --color-text-disabled: #CBD5E1;
+
+      /* ---- Semantic Colors ---- */
+      --color-success: #10B981;
+      --color-warning: #F59E0B;
+      --color-error: #DC2626;
+      --color-info: #3B82F6;
+
+      /* ---- Agent Status Colors ---- */
+      --status-online: #10B981;
+      --status-offline: #94A3B8;
+      --status-error: #DC2626;
+      --status-paused: #F59E0B;
+      --status-thinking: #6366F1;
+
+      /* ---- AI-Native Specific ---- */
+      --ai-accent-bg: #EEF2FF;
+      --ai-accent-border: #C7D2FE;
+      --user-bubble-bg: #2563EB;
+      --user-bubble-text: #FFFFFF;
+      --ai-bubble-bg: #F8FAFC;
+      --ai-bubble-text: #1E293B;
+      --ai-bubble-border: #E2E8F0;
+      --chat-input-height: 48px;
+      --chat-input-bg: #FFFFFF;
+      --typing-dot-size: 8px;
+      --typing-dot-color: #6366F1;
+      --typing-dot-bg: #E0E7FF;
+      --status-dot-size: 10px;
+
+      /* ---- Typography ---- */
+      --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-code: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      --font-size-h1: 28px;
+      --font-size-h2: 22px;
+      --font-size-h3: 18px;
+      --font-size-h4: 16px;
+      --font-size-body: 14px;
+      --font-size-small: 12px;
+      --font-weight-regular: 400;
+      --font-weight-medium: 500;
+      --font-weight-semibold: 600;
+      --font-weight-bold: 700;
+      --font-weight-extrabold: 800;
+      --line-height-tight: 1.2;
+      --line-height-normal: 1.4;
+      --line-height-relaxed: 1.5;
+
+      /* ---- Spacing (8px grid) ---- */
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+      --space-2xl: 32px;
+      --space-3xl: 48px;
+
+      /* ---- Shadows (Minimal / AI-Native) ---- */
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.06);
+      --shadow-card: 0 1px 2px rgba(0,0,0,0.03);
+      --shadow-none: none;
+
+      /* ---- Border Radius ---- */
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+      --radius-xl: 12px;
+      --radius-round: 999px;
+
+      /* ---- Motion ---- */
+      --motion-instant: 100ms;
+      --motion-fast: 150ms;
+      --motion-normal: 200ms;
+      --motion-slow: 300ms;
+
+      /* ---- Layout ---- */
+      --sidebar-width: 240px;
+      --sidebar-collapsed-width: 64px;
+      --header-height: 56px;
+    }
+
+    /* ================================================================
+       RESET & BASE
+       ================================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; }
+    body {
+      font-family: var(--font-family);
+      font-size: var(--font-size-body);
+      line-height: var(--line-height-relaxed);
+      background: var(--color-bg);
+      color: var(--color-text);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    #root { min-height: 100vh; }
+
+    /* ================================================================
+       SCROLLBAR
+       ================================================================ */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--color-text-disabled); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--color-text-tertiary); }
+
+    /* ================================================================
+       ANIMATIONS
+       ================================================================ */
+    @keyframes pulse-online {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    }
+    @keyframes pulse-error {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+    }
+    @keyframes pulse-thinking {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.3); }
+      50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0.1); }
+    }
+    @keyframes typing-dot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes stream-cursor {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes countUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes statusPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* ================================================================
+       GLOBAL LAYOUT
+       ================================================================ */
+    .pApp-shell {
+      display: flex;
+      height: 100vh;
+      background: var(--color-bg);
+      overflow: hidden;
+    }
+
+    /* ---- Sidebar ---- */
+    .pApp-sidebar {
+      width: var(--sidebar-width);
+      background: var(--color-bg-elevated);
+      border-right: 1px solid var(--color-border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 100;
+      transition: width var(--motion-normal) ease;
+    }
+    .pApp-logo {
+      padding: var(--space-xl) var(--space-xl) var(--space-lg);
+      border-bottom: 1px solid var(--color-border-light);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pApp-logoIcon {
+      width: 32px;
+      height: 32px;
+      background: var(--color-primary);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 15px;
+      font-weight: var(--font-weight-bold);
+      flex-shrink: 0;
+    }
+    .pApp-logoText {
+      font-size: var(--font-size-h4);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text);
+      letter-spacing: -0.3px;
+      line-height: 1.2;
+    }
+    .pApp-logoSub {
+      font-size: 10px;
+      color: var(--color-text-tertiary);
+      font-weight: var(--font-weight-medium);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .pApp-nav {
+      flex: 1;
+      padding: var(--space-md) var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-y: auto;
+    }
+    .pApp-navSectionLabel {
+      font-size: 10px;
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: var(--space-lg) var(--space-lg) var(--space-sm);
+    }
+    .pApp-navItem {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-size: var(--font-size-body);
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text-secondary);
+      transition: all var(--motion-fast) ease;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      position: relative;
+    }
+    .pApp-navItem:hover {
+      background: var(--color-bg-hover);
+      color: var(--color-text);
+    }
+    .pApp-navItem.active {
+      background: #EFF6FF;
+      color: var(--color-primary);
+    }
+    .pApp-navItem.active::before {
+      content: '';
+      position: absolute;
+      left: -10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 20px;
+      background: var(--color-primary);
+      border-radius: 0 3px 3px 0;
+    }
+    .pApp-navIcon {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .pApp-navBadge {
+      margin-left: auto;
+      background: var(--color-primary);
+      color: white;
+      font-size: 10px;
+      font-weight: var(--font-weight-bold);
+      padding: 2px 7px;
+      border-radius: var(--radius-round);
+      min-width: 20px;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .pApp-navDivider {
+      height: 1px;
+      background: var(--color-border-light);
+      margin: var(--space-sm) var(--space-lg);
+    }
+
+    /* ---- Sidebar Footer (AI Status) ---- */
+    .pApp-sidebarFooter {
+      padding: var(--space-lg) var(--space-lg);
+      border-top: 1px solid var(--color-border-light);
+    }
+    .pApp-aiStatus {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      background: var(--ai-accent-bg);
+    }
+    .pApp-aiStatusDot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--color-success);
+      animation: pulse-online 2s infinite;
+      flex-shrink: 0;
+    }
+    .pApp-aiStatusLabel {
+      font-size: 11px;
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-ai-accent);
+    }
+    .pApp-aiStatusSub {
+      font-size: 9px;
+      color: var(--color-text-tertiary);
+    }
+
+    /* ---- Main Content ---- */
+    .pApp-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-2xl);
+      min-width: 0;
+    }
+
+    /* ================================================================
+       PAGE HEADER
+       ================================================================ */
+    .pPage-header {
+      margin-bottom: var(--space-xl);
+      animation: slideIn var(--motion-slow) ease;
+    }
+    .pPage-headerRow {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-lg);
+    }
+    .pPage-title {
+      font-size: var(--font-size-h1);
+      font-weight: var(--font-weight-extrabold);
+      color: var(--color-text);
+      letter-spacing: -0.5px;
+      line-height: var(--line-height-tight);
+    }
+    .pPage-subtitle {
+      font-size: var(--font-size-body);
+      color: var(--color-text-secondary);
+      margin-top: var(--space-xs);
+      line-height: var(--line-height-normal);
+    }
+
+    /* ================================================================
+       PRIMITIVE COMPONENTS
+       ================================================================ */
+
+    /* ---- Button ---- */
+    .pBtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: var(--font-weight-semibold);
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      transition: all var(--motion-fast) ease;
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+    .pBtn:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+    .pBtn-primary {
+      background: var(--color-primary);
+      color: white;
+      box-shadow: var(--shadow-none);
+    }
+    .pBtn-primary:hover { background: var(--color-primary-hover); }
+    .pBtn-primary:active { background: var(--color-primary-active); }
+    .pBtn-accent {
+      background: var(--color-accent);
+      color: white;
+    }
+    .pBtn-accent:hover { background: var(--color-accent-hover); }
+    .pBtn-ghost {
+      background: transparent;
+      color: var(--color-text-secondary);
+      border: 1px solid var(--color-border);
+    }
+    .pBtn-ghost:hover { background: var(--color-bg-hover); color: var(--color-text); }
+    .pBtn-ai {
+      background: var(--color-ai-accent);
+      color: white;
+    }
+    .pBtn-ai:hover { background: var(--color-ai-accent-hover); }
+    .pBtn-sm { padding: 5px 12px; font-size: 12px; }
+    .pBtn-icon { width: 32px; height: 32px; padding: 0; justify-content: center; }
+    .pBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ---- Card ---- */
+    .pCard {
+      background: var(--color-bg-elevated);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--color-border);
+      box-shadow: var(--shadow-card);
+      transition: box-shadow var(--motion-fast) ease;
+    }
+    .pCard:hover { box-shadow: var(--shadow-sm); }
+    .pCard-header {
+      padding: var(--space-lg) var(--space-xl) var(--space-md);
+      border-bottom: 1px solid var(--color-border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pCard-title {
+      font-size: var(--font-size-body);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text);
+    }
+    .pCard-body {
+      padding: var(--space-xl);
+    }
+
+    /* ---- Badge ---- */
+    .pBadge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: var(--radius-round);
+      font-size: 11px;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    /* ---- Status Dot ---- */
+    .pStatusDot {
+      width: var(--status-dot-size);
+      height: var(--status-dot-size);
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .pStatusDot.online { background: var(--status-online); animation: pulse-online 2s infinite; }
+    .pStatusDot.error { background: var(--status-error); animation: pulse-error 1.5s infinite; }
+    .pStatusDot.thinking { background: var(--status-thinking); animation: pulse-thinking 1.5s infinite; }
+    .pStatusDot.offline { background: var(--status-offline); }
+    .pStatusDot.paused { background: var(--status-paused); }
+
+    /* ---- Tag ---- */
+    .pTag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: var(--radius-round);
+      font-size: 11px;
+      font-weight: var(--font-weight-medium);
+      line-height: 22px;
+      border: 1px solid transparent;
+    }
+    .pTag-blue { background: #EFF6FF; color: var(--color-primary); border-color: #BFDBFE; }
+    .pTag-green { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+    .pTag-purple { background: var(--ai-accent-bg); color: var(--color-ai-accent); border-color: var(--ai-accent-border); }
+    .pTag-orange { background: #FFFBEB; color: #B45309; border-color: #FDE68A; }
+    .pTag-gray { background: var(--color-bg-hover); color: var(--color-text-secondary); border-color: var(--color-border); }
+
+    /* ---- Table ---- */
+    .pTable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .pTable th {
+      text-align: left;
+      padding: 10px var(--space-lg);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-secondary);
+      font-size: 12px;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-bg);
+      white-space: nowrap;
+    }
+    .pTable td {
+      padding: 12px var(--space-lg);
+      border-bottom: 1px solid var(--color-border-light);
+      color: var(--color-text);
+    }
+    .pTable tr:last-child td { border-bottom: none; }
+    .pTable tr:hover td { background: var(--color-bg-hover); }
+    .pTable tr.selected td { background: #EFF6FF; }
+    .pTable td .pStatusDot { width: 8px; height: 8px; vertical-align: middle; margin-right: 6px; }
+    .pTable-checkbox {
+      width: 16px; height: 16px;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+    }
+
+    /* ---- Filter Bar ---- */
+    .pFilterBar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: var(--space-xl);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pSearchInput {
+      flex: 1;
+      max-width: 340px;
+      padding: 9px 14px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-family: inherit;
+      background: var(--color-bg-elevated);
+      outline: none;
+      transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+    }
+    .pSearchInput:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .pSearchInput::placeholder { color: var(--color-text-tertiary); }
+
+    /* ---- Form ---- */
+    .pForm-group {
+      margin-bottom: var(--space-xl);
+    }
+    .pForm-label {
+      display: block;
+      font-size: 13px;
+      font-weight: var(--font-weight-semibold);
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    .pForm-hint {
+      font-size: 12px;
+      color: var(--color-text-tertiary);
+      margin-bottom: var(--space-sm);
+      line-height: 1.4;
+    }
+    .pForm-input, .pForm-select, .pForm-textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--color-text);
+      background: var(--color-bg-elevated);
+      transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+    }
+    .pForm-input:focus, .pForm-select:focus, .pForm-textarea:focus {
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .pForm-textarea { resize: vertical; min-height: 100px; }
+    .pForm-code {
+      font-family: var(--font-code);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .pForm-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-lg);
+    }
+    .pForm-sliderRow {
+      display: flex;
+      align-items: center;
+      gap: var(--space-lg);
+    }
+    .pForm-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 6px;
+      background: var(--color-border);
+      border-radius: 3px;
+      outline: none;
+    }
+    .pForm-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--color-primary);
+      cursor: pointer;
+      border: 2px solid white;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    .pForm-sliderValue {
+      font-family: var(--font-code);
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      min-width: 40px;
+      text-align: right;
+    }
+
+    /* ---- Empty State ---- */
+    .pEmptyState {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--color-text-tertiary);
+    }
+    .pEmptyState-icon {
+      font-size: 40px;
+      margin-bottom: var(--space-md);
+      opacity: 0.3;
+    }
+    .pEmptyState-text {
+      font-size: 14px;
+      color: var(--color-text-secondary);
+      margin-bottom: var(--space-lg);
+    }
+
+    /* ---- Loading Shimmer ---- */
+    .pShimmer {
+      background: linear-gradient(90deg, var(--color-bg-hover) 25%, var(--color-border) 50%, var(--color-bg-hover) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: var(--radius-sm);
+    }
+    .pShimmer-text { height: 14px; width: 60%; margin-bottom: 8px; }
+    .pShimmer-title { height: 20px; width: 40%; margin-bottom: var(--space-md); }
+    .pShimmer-card { height: 100px; width: 100%; }
+
+    /* ================================================================
+       AI-NATIVE COMPONENTS
+       ================================================================ */
+
+    /* ---- Typing Indicator (3-dot pulse) ---- */
+    .pTypingIndicator {
+      display: flex;
+      gap: var(--space-xs);
+      padding: var(--space-lg) var(--space-md);
+      align-items: center;
+    }
+    .pTypingIndicator-dot {
+      width: var(--typing-dot-size);
+      height: var(--typing-dot-size);
+      border-radius: 50%;
+      background: var(--typing-dot-color);
+      animation: typing-dot 1.4s infinite ease-in-out;
+    }
+    .pTypingIndicator-dot:nth-child(1) { animation-delay: 0s; }
+    .pTypingIndicator-dot:nth-child(2) { animation-delay: 0.2s; }
+    .pTypingIndicator-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    /* ---- Streaming Text Cursor ---- */
+    .pStreamCursor::after {
+      content: '';
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: var(--color-ai-accent);
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      animation: stream-cursor 0.8s infinite;
+    }
+
+    /* ---- Tool Call Notification ---- */
+    .pToolCall {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--ai-accent-bg);
+      border: 1px solid var(--ai-accent-border);
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      color: var(--color-ai-accent);
+      font-weight: var(--font-weight-medium);
+      animation: slideIn var(--motion-normal) ease;
+      align-self: flex-start;
+    }
+    .pToolCall-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--ai-accent-border);
+      border-top-color: var(--color-ai-accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    .pToolCall-done {
+      background: #ECFDF5;
+      border-color: #A7F3D0;
+      color: #065F46;
+    }
+    .pToolCall-done .pToolCall-spinner {
+      border-color: #A7F3D0;
+      border-top-color: var(--color-success);
+      animation: none;
+    }
+
+    /* ---- Source Citation ---- */
+    .pCitation {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      background: #EFF6FF;
+      color: var(--color-primary);
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: var(--font-weight-medium);
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      transition: background var(--motion-fast) ease;
+    }
+    .pCitation:hover { background: #DBEAFE; }
+
+    /* ---- Confidence Banner ---- */
+    .pConfidenceBanner {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      font-weight: var(--font-weight-medium);
+      margin: var(--space-xs) 0;
+      align-self: flex-start;
+      animation: slideIn var(--motion-slow) ease;
+    }
+    .pConfidence-high {
+      background: #ECFDF5;
+      color: #065F46;
+      border: 1px solid #A7F3D0;
+    }
+    .pConfidence-medium {
+      background: #FFFBEB;
+      color: #B45309;
+      border: 1px solid #FDE68A;
+    }
+    .pConfidence-low {
+      background: #FEF2F2;
+      color: #991B1B;
+      border: 1px solid #FECACA;
+    }
+    .pConfidenceBar {
+      width: 60px;
+      height: 4px;
+      background: var(--color-border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .pConfidenceBar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+    .pConfidenceBar-fill.high { background: var(--color-success); }
+    .pConfidenceBar-fill.medium { background: var(--color-warning); }
+    .pConfidenceBar-fill.low { background: var(--color-error); }
+    .pConfidenceBanner .pBtn { margin-left: auto; }
+
+    /* ---- Feedback Buttons ---- */
+    .pFeedbackBtns {
+      display: flex;
+      gap: var(--space-xs);
+      margin-top: var(--space-sm);
+    }
+    .pFeedbackBtn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--color-border);
+      background: var(--color-bg-elevated);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      transition: all var(--motion-fast) ease;
+      color: var(--color-text-tertiary);
+    }
+    .pFeedbackBtn:hover { border-color: var(--color-ai-accent); color: var(--color-ai-accent); }
+    .pFeedbackBtn.active { background: var(--ai-accent-bg); border-color: var(--color-ai-accent); color: var(--color-ai-accent); }
+    .pFeedbackBtn:focus-visible { outline: 2px solid var(--color-ai-accent); outline-offset: 2px; }
+
+    /* ---- Connection Status ---- */
+    .pConnStatus {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+    }
+    .pConnStatus-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .pConnStatus-dot.connected { background: var(--color-success); }
+    .pConnStatus-dot.disconnected { background: var(--color-error); }
+
+    /* ================================================================
+       PAGE: DASHBOARD (P01)
+       ================================================================ */
+
+    /* ---- Welcome Banner ---- */
+    .pWelcomeBanner {
+      background: linear-gradient(135deg, #EFF6FF 0%, var(--ai-accent-bg) 100%);
+      border-radius: var(--radius-xl);
+      padding: var(--space-xl) var(--space-2xl);
+      margin-bottom: var(--space-xl);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid #DBEAFE;
+      animation: slideIn var(--motion-slow) ease;
+    }
+    .pWelcomeBanner-title {
+      font-size: var(--font-size-h3);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text);
+    }
+    .pWelcomeBanner-desc {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+      margin-top: var(--space-xs);
+    }
+
+    /* ---- KPI Cards ---- */
+    .pStatsGrid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: var(--space-lg);
+      margin-bottom: var(--space-2xl);
+    }
+    .pStatCard {
+      background: var(--color-bg-elevated);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--color-border);
+      padding: var(--space-xl);
+      position: relative;
+      overflow: hidden;
+      animation: slideIn var(--motion-slow) ease;
+    }
+    .pStatCard::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+    }
+    .pStatCard.color-primary::before { background: var(--color-primary); }
+    .pStatCard.color-success::before { background: var(--color-success); }
+    .pStatCard.color-warning::before { background: var(--color-warning); }
+    .pStatCard.color-error::before { background: var(--color-error); }
+    .pStatCard.color-ai::before { background: var(--color-ai-accent); }
+    .pStatCard-label {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      font-weight: var(--font-weight-medium);
+      margin-bottom: var(--space-sm);
+    }
+    .pStatCard-value {
+      font-size: var(--font-size-h1);
+      font-weight: var(--font-weight-extrabold);
+      color: var(--color-text);
+      letter-spacing: -1px;
+      line-height: var(--line-height-tight);
+      animation: countUp 0.5s ease;
+    }
+    .pStatCard-trend {
+      font-size: 12px;
+      margin-top: var(--space-xs);
+      font-weight: var(--font-weight-medium);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pStatCard-trend.up { color: var(--color-success); }
+    .pStatCard-trend.down { color: var(--color-error); }
+
+    /* ---- Dashboard Two-Column ---- */
+    .pDash-columns {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: var(--space-xl);
+    }
+    .pDash-left { min-width: 0; }
+    .pDash-right { min-width: 0; }
+
+    /* ---- Agent Health Cards (Right Column) ---- */
+    .pHealthCard {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-md) 0;
+      border-bottom: 1px solid var(--color-border-light);
+    }
+    .pHealthCard:last-child { border-bottom: none; }
+    .pHealthCard-info { flex: 1; }
+    .pHealthCard-name {
+      font-size: 13px;
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text);
+    }
+    .pHealthCard-meta {
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+      margin-top: 2px;
+    }
+    .pHealthCard-metric {
+      font-family: var(--font-code);
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+
+    /* ---- Recent Conversations (Right Column) ---- */
+    .pRecentConv {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+      padding: var(--space-md) 0;
+      border-bottom: 1px solid var(--color-border-light);
+      cursor: pointer;
+      transition: background var(--motion-fast) ease;
+    }
+    .pRecentConv:hover { margin: 0 -var(--space-sm); padding-left: var(--space-sm); padding-right: var(--space-sm); border-radius: var(--radius-md); background: var(--color-bg-hover); }
+    .pRecentConv:last-child { border-bottom: none; }
+    .pRecentConv-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--ai-accent-bg);
+      color: var(--color-ai-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: var(--font-weight-bold);
+      flex-shrink: 0;
+    }
+    .pRecentConv-content { flex: 1; min-width: 0; }
+    .pRecentConv-title {
+      font-size: 13px;
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pRecentConv-preview {
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pRecentConv-time {
+      font-size: 10px;
+      color: var(--color-text-tertiary);
+      flex-shrink: 0;
+    }
+
+    /* ---- Quick Actions ---- */
+    .pQuickActions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+    }
+    .pQuickAction {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--motion-fast) ease;
+      background: var(--color-bg-elevated);
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      text-align: left;
+    }
+    .pQuickAction:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+      background: #EFF6FF;
+    }
+    .pQuickAction-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    /* ---- Chart Placeholder ---- */
+    .pChartPlaceholder {
+      height: 120px;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding: var(--space-lg) 0;
+    }
+    .pChartBar {
+      flex: 1;
+      border-radius: 3px 3px 0 0;
+      min-height: 8px;
+      transition: height 0.5s ease;
+    }
+    .pChartBar:nth-child(1) { background: var(--color-primary); height: 60%; }
+    .pChartBar:nth-child(2) { background: var(--color-primary); height: 75%; }
+    .pChartBar:nth-child(3) { background: var(--color-primary); height: 45%; }
+    .pChartBar:nth-child(4) { background: var(--color-primary); height: 85%; }
+    .pChartBar:nth-child(5) { background: var(--color-primary); height: 65%; }
+    .pChartBar:nth-child(6) { background: var(--color-ai-accent); height: 90%; }
+    .pChartBar:nth-child(7) { background: var(--color-ai-accent); height: 55%; }
+    .pChartBar:nth-child(8) { background: var(--color-primary); height: 70%; }
+    .pChartBar:nth-child(9) { background: var(--color-primary); height: 80%; }
+    .pChartBar:nth-child(10) { background: var(--color-ai-accent); height: 50%; }
+    .pChartBar:nth-child(11) { background: var(--color-primary); height: 95%; }
+    .pChartBar:nth-child(12) { background: var(--color-primary); height: 40%; }
+
+    /* ---- Agent Distribution (Pie Placeholder) ---- */
+    .pPiePlaceholder {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xl);
+      padding: var(--space-md) 0;
+    }
+    .pPieDonut {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: conic-gradient(var(--color-success) 0deg 200deg, var(--color-warning) 200deg 250deg, var(--color-error) 250deg 280deg, var(--color-text-tertiary) 280deg 360deg);
+      flex-shrink: 0;
+    }
+    .pPieLegend {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .pPieLegendItem {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+    .pPieLegendDot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ================================================================
+       PAGE: AGENT LIST (P02)
+       ================================================================ */
+
+    /* ---- Stats Bar ---- */
+    .pStatsBar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-lg);
+      padding: var(--space-md) var(--space-lg);
+      background: var(--color-bg-elevated);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      margin-bottom: var(--space-lg);
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      flex-wrap: wrap;
+    }
+    .pStatsBar-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pStatsBar-item .pStatusDot {
+      width: 7px;
+      height: 7px;
+    }
+    .pStatsBar-count {
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text);
+    }
+
+    /* ---- Batch Action Bar ---- */
+    .pBatchBar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-md) var(--space-lg);
+      background: var(--color-bg-elevated);
+      border: 1px solid var(--color-primary);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--space-lg);
+      animation: slideIn var(--motion-fast) ease;
+    }
+    .pBatchBar-count {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      margin-right: auto;
+    }
+
+    /* ---- Agent Grid ---- */
+    .pAgentGrid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-lg);
+    }
+    .pAgentCard {
+      background: var(--color-bg-elevated);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--color-border);
+      padding: var(--space-xl);
+      cursor: pointer;
+      transition: box-shadow var(--motion-normal) ease, transform var(--motion-normal) ease;
+      animation: slideIn var(--motion-slow) ease;
+    }
+    .pAgentCard:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+    .pAgentCard-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: var(--space-md);
+    }
+    .pAgentCard-name {
+      font-size: 15px;
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text);
+    }
+    .pAgentCard-model {
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+      font-family: var(--font-code);
+      margin-top: 2px;
+    }
+    .pAgentCard-desc {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      line-height: var(--line-height-relaxed);
+      margin-bottom: var(--space-md);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .pAgentCard-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+    }
+    .pAgentCard-channel {
+      display: flex;
+      gap: 4px;
+    }
+    .pAgentCard-channelTag {
+      padding: 1px 6px;
+      border-radius: var(--radius-sm);
+      font-size: 9px;
+      font-weight: var(--font-weight-semibold);
+      background: var(--color-bg);
+      color: var(--color-text-tertiary);
+    }
+
+    /* ================================================================
+       PAGE: AGENT FORM (P03) — 3-Step Wizard
+       ================================================================ */
+
+    /* ---- Steps ---- */
+    .pSteps {
+      display: flex;
+      align-items: center;
+      margin-bottom: var(--space-2xl);
+      padding: var(--space-xl);
+      background: var(--color-bg-elevated);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+    }
+    .pStep {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex: 1;
+      position: relative;
+    }
+    .pStep:not(:last-child)::after {
+      content: '';
+      flex: 1;
+      height: 2px;
+      background: var(--color-border);
+      margin: 0 var(--space-lg);
+    }
+    .pStep.active:not(:last-child)::after { background: var(--color-primary); }
+    .pStep.completed:not(:last-child)::after { background: var(--color-success); }
+    .pStep-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: var(--font-weight-bold);
+      flex-shrink: 0;
+      border: 2px solid var(--color-border);
+      color: var(--color-text-tertiary);
+    }
+    .pStep.active .pStep-number {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: white;
+    }
+    .pStep.completed .pStep-number {
+      background: var(--color-success);
+      border-color: var(--color-success);
+      color: white;
+    }
+    .pStep-label {
+      font-size: 13px;
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text-tertiary);
+    }
+    .pStep.active .pStep-label { color: var(--color-primary); font-weight: var(--font-weight-semibold); }
+    .pStep.completed .pStep-label { color: var(--color-success); }
+
+    /* ---- Tool Checkboxes ---- */
+    .pToolCheckbox {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--motion-fast) ease;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+    .pToolCheckbox:hover { border-color: var(--color-primary); }
+    .pToolCheckbox.checked {
+      border-color: var(--color-primary);
+      background: #EFF6FF;
+      color: var(--color-primary);
+    }
+    .pToolCheckbox input { display: none; }
+
+    /* ================================================================
+       PAGE: CHAT (P04) — AI-Native Core
+       ================================================================ */
+    .pChat-layout {
+      display: flex;
+      gap: 0;
+      height: calc(100vh - 140px);
+      background: var(--color-bg-elevated);
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--color-border);
+      overflow: hidden;
+    }
+
+    /* ---- Chat Sidebar ---- */
+    .pChat-sidebar {
+      width: 280px;
+      border-right: 1px solid var(--color-border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .pChat-sidebarHeader {
+      padding: var(--space-lg);
+      border-bottom: 1px solid var(--color-border-light);
+      font-size: 13px;
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pChat-conversations {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-sm);
+    }
+    .pChat-convItem {
+      padding: var(--space-md) var(--space-md);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background var(--motion-fast) ease;
+      margin-bottom: 2px;
+    }
+    .pChat-convItem:hover { background: var(--color-bg-hover); }
+    .pChat-convItem.active { background: #EFF6FF; }
+    .pChat-convItem.active .pChat-convName { color: var(--color-primary); }
+    .pChat-convName {
+      font-size: 13px;
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text);
+    }
+    .pChat-convPreview {
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pChat-convTime {
+      font-size: 10px;
+      color: var(--color-text-tertiary);
+      margin-top: 2px;
+    }
+    .pChat-convBadge {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-primary);
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* ---- Chat Header ---- */
+    .pChat-header {
+      padding: var(--space-lg) var(--space-xl);
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--color-bg-elevated);
+    }
+    .pChat-headerLeft {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .pChat-headerAgentIcon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--color-ai-accent), #818CF8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 14px;
+      font-weight: var(--font-weight-bold);
+      flex-shrink: 0;
+    }
+    .pChat-headerAgentInfo { }
+    .pChat-headerAgentName {
+      font-size: 14px;
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text);
+    }
+    .pChat-headerAgentMeta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+      margin-top: 2px;
+    }
+    .pChat-headerAgentStatus {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pChat-headerAgentStatus .pStatusDot {
+      width: 7px;
+      height: 7px;
+    }
+    .pChat-headerActions {
+      display: flex;
+      gap: var(--space-sm);
+    }
+
+    /* ---- Chat Messages ---- */
+    .pChat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-2xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    /* ---- Chat Date Divider ---- */
+    .pChat-dateDivider {
+      text-align: center;
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+      padding: var(--space-lg) 0;
+      position: relative;
+    }
+    .pChat-dateDivider::before,
+    .pChat-dateDivider::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 30%;
+      height: 1px;
+      background: var(--color-border-light);
+    }
+    .pChat-dateDivider::before { left: 0; }
+    .pChat-dateDivider::after { right: 0; }
+
+    /* ---- Message Bubbles ---- */
+    .pChat-msg {
+      display: flex;
+      gap: var(--space-md);
+      max-width: 80%;
+      animation: slideIn var(--motion-normal) ease;
+    }
+    .pChat-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .pChat-msg.agent { align-self: flex-start; }
+    .pChat-msg.system { align-self: center; max-width: 100%; }
+    .pChat-msgAvatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: var(--font-weight-bold);
+      flex-shrink: 0;
+      color: white;
+    }
+    .pChat-msgAvatar.agent {
+      background: linear-gradient(135deg, var(--color-ai-accent), #818CF8);
+    }
+    .pChat-msgAvatar.user { background: var(--color-primary); }
+    .pChat-msgBody { min-width: 0; }
+    .pChat-msgBubble {
+      padding: 12px 16px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--color-text);
+      position: relative;
+    }
+    .pChat-msgBubble.user {
+      background: var(--user-bubble-bg);
+      color: var(--user-bubble-text);
+      border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm) var(--radius-xl);
+    }
+    .pChat-msgBubble.agent {
+      background: var(--ai-bubble-bg);
+      color: var(--ai-bubble-text);
+      border: 1px solid var(--ai-bubble-border);
+      border-radius: var(--radius-sm) var(--radius-xl) var(--radius-xl) var(--radius-xl);
+    }
+    .pChat-msgBubble.system {
+      background: transparent;
+      color: var(--color-text-tertiary);
+      font-size: 12px;
+      text-align: center;
+      font-style: italic;
+    }
+    .pChat-msgTime {
+      font-size: 10px;
+      color: var(--color-text-tertiary);
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+    .pChat-msg.user .pChat-msgTime { text-align: right; }
+
+    /* ---- Chat Input Area ---- */
+    .pChat-inputArea {
+      border-top: 1px solid var(--color-border);
+      padding: var(--space-lg) var(--space-xl);
+      background: var(--color-bg-elevated);
+    }
+    .pChat-inputRow {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: flex-end;
+    }
+    .pChat-inputField {
+      flex: 1;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-xl);
+      padding: 12px 16px;
+      font-size: 13px;
+      font-family: inherit;
+      resize: none;
+      min-height: var(--chat-input-height);
+      max-height: 120px;
+      outline: none;
+      transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+      background: var(--chat-input-bg);
+      line-height: 1.5;
+    }
+    .pChat-inputField:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .pChat-inputField:disabled { background: var(--color-bg); cursor: not-allowed; }
+    .pChat-inputIcon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--color-border);
+      background: var(--color-bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--color-text-tertiary);
+      transition: all var(--motion-fast) ease;
+      flex-shrink: 0;
+      font-size: 16px;
+    }
+    .pChat-inputIcon:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+    /* ---- Prompt Suggestions ---- */
+    .pChat-suggestions {
+      display: flex;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .pChat-suggestion {
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: var(--radius-round);
+      border: 1px solid var(--color-border);
+      background: var(--color-bg-elevated);
+      color: var(--color-text-tertiary);
+      cursor: pointer;
+      transition: all var(--motion-fast) ease;
+      font-family: inherit;
+    }
+    .pChat-suggestion:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+      background: #EFF6FF;
+    }
+
+    /* ---- Chat Footer Status ---- */
+    .pChat-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-sm) 0 0;
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+    }
+
+    /* ================================================================
+       PAGE: KNOWLEDGE BASE (P05)
+       ================================================================ */
+    .pKb-cardGrid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-lg);
+      margin-bottom: var(--space-2xl);
+    }
+    .pKb-card {
+      background: var(--color-bg-elevated);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--color-border);
+      padding: var(--space-xl);
+      cursor: pointer;
+      transition: box-shadow var(--motion-normal) ease, transform var(--motion-normal) ease;
+      position: relative;
+    }
+    .pKb-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+    .pKb-cardIcon {
+      font-size: 24px;
+      margin-bottom: var(--space-sm);
+    }
+    .pKb-cardName {
+      font-size: 14px;
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text);
+      margin-bottom: var(--space-sm);
+    }
+    .pKb-cardMeta {
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+      line-height: 1.6;
+    }
+    .pKb-cardStatus {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: var(--font-weight-semibold);
+      margin-top: var(--space-sm);
+    }
+    .pKb-cardStatus.synced { color: var(--color-success); }
+    .pKb-cardStatus.indexing { color: var(--color-ai-accent); animation: statusPulse 1.5s infinite; }
+    .pKb-cardStatus.pending { color: var(--color-text-tertiary); }
+    .pKb-cardStatus.error { color: var(--color-error); }
+    .pKb-addCard {
+      border: 2px dashed var(--color-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 180px;
+      color: var(--color-text-tertiary);
+    }
+    .pKb-addCard:hover { border-color: var(--color-primary); color: var(--color-primary); background: #EFF6FF; }
+    .pKb-addCardIcon { font-size: 32px; }
+    .pKb-addCardText { font-size: 13px; margin-top: var(--space-sm); font-weight: var(--font-weight-medium); }
+
+    /* ---- Upload Zone ---- */
+    .pKb-uploadZone {
+      border: 2px dashed var(--color-border);
+      border-radius: var(--radius-xl);
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color var(--motion-fast) ease, background var(--motion-fast) ease;
+      margin-bottom: var(--space-xl);
+    }
+    .pKb-uploadZone:hover {
+      border-color: var(--color-primary);
+      background: #EFF6FF;
+    }
+    .pKb-uploadIcon { font-size: 36px; color: var(--color-text-tertiary); margin-bottom: var(--space-md); }
+    .pKb-uploadText { font-size: 14px; color: var(--color-text-secondary); font-weight: var(--font-weight-medium); }
+    .pKb-uploadHint { font-size: 12px; color: var(--color-text-tertiary); margin-top: var(--space-xs); }
+
+    /* ---- Document Status Tags ---- */
+    .pDocStatus {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: var(--font-weight-medium);
+    }
+    .pDocStatus-indexed { color: var(--color-success); }
+    .pDocStatus-indexing { color: var(--color-ai-accent); }
+    .pDocStatus-pending { color: var(--color-text-tertiary); }
+    .pDocStatus-error { color: var(--color-error); }
+
+    /* ---- Search Test Panel ---- */
+    .pRetrievalPanel {
+      margin-top: var(--space-xl);
+    }
+    .pRetrievalMode {
+      display: flex;
+      gap: var(--space-sm);
+      margin: var(--space-md) 0;
+    }
+    .pRetrievalMode label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      padding: 4px 12px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-round);
+      transition: all var(--motion-fast) ease;
+    }
+    .pRetrievalMode label:hover { border-color: var(--color-primary); }
+    .pRetrievalMode input:checked + span { color: var(--color-primary); font-weight: var(--font-weight-semibold); }
+    .pRetrievalMode input { accent-color: var(--color-primary); }
+
+    /* ================================================================
+       PAGE: SETTINGS (P06)
+       ================================================================ */
+    .pSettings-layout {
+      display: flex;
+      gap: var(--space-xl);
+    }
+    .pSettings-nav {
+      width: 220px;
+      flex-shrink: 0;
+    }
+    .pSettings-navItem {
+      display: block;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      text-align: left;
+      transition: all var(--motion-fast) ease;
+      margin-bottom: 2px;
+    }
+    .pSettings-navItem:hover { background: var(--color-bg-hover); color: var(--color-text); }
+    .pSettings-navItem.active {
+      background: #EFF6FF;
+      color: var(--color-primary);
+      font-weight: var(--font-weight-semibold);
+    }
+    .pSettings-content {
+      flex: 1;
+      min-width: 0;
+    }
+    .pSettings-section {
+      margin-bottom: var(--space-xl);
+    }
+    .pSettings-sectionTitle {
+      font-size: var(--font-size-h4);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text);
+      margin-bottom: var(--space-lg);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--color-border);
+    }
+    .pSettings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-md) 0;
+      border-bottom: 1px solid var(--color-border-light);
+    }
+    .pSettings-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .pSettings-rowLabel {
+      font-size: 13px;
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text);
+    }
+    .pSettings-rowDesc {
+      font-size: 12px;
+      color: var(--color-text-tertiary);
+      margin-top: 2px;
+    }
+
+    /* ---- Toggle Switch ---- */
+    .pSettings-toggle {
+      width: 40px;
+      height: 22px;
+      border-radius: var(--radius-round);
+      background: var(--color-text-disabled);
+      cursor: pointer;
+      position: relative;
+      transition: background var(--motion-fast) ease;
+      border: none;
+      flex-shrink: 0;
+    }
+    .pSettings-toggle.on { background: var(--color-primary); }
+    .pSettings-toggleKnob {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: white;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform var(--motion-fast) ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    .pSettings-toggle.on .pSettings-toggleKnob { transform: translateX(18px); }
+
+    /* ---- Model Config Table in Settings ---- */
+    .pModelConfigRow {
+      display: flex;
+      align-items: center;
+      padding: var(--space-md) 0;
+      border-bottom: 1px solid var(--color-border-light);
+    }
+    .pModelConfigRow:last-child { border-bottom: none; }
+    .pModelConfig-info { flex: 1; }
+    .pModelConfig-name {
+      font-size: 13px;
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text);
+    }
+    .pModelConfig-detail {
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+      font-family: var(--font-code);
+      margin-top: 2px;
+    }
+
+    /* ================================================================
+       BROWSER WINDOW (Presentation Frame)
+       ================================================================ */
+    .bw-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 40px;
+      background: #E8ECF0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .bw-window {
+      display: inline-block;
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.25), 0 0 0 0.5px rgba(0,0,0,0.15);
+      width: 1280px;
+      max-width: 100%;
+    }
+    .bw-chrome { background: #dee1e6; padding: 10px 10px 0; user-select: none; }
+    .bw-tabRow { display: flex; align-items: flex-end; gap: 6px; }
+    .bw-traffic { display: flex; gap: 8px; align-items: center; padding-bottom: 10px; margin-right: 8px; }
+    .bw-light { width: 12px; height: 12px; border-radius: 50%; border: 0.5px solid rgba(0,0,0,0.15); }
+    .bw-tab {
+      background: #fff; padding: 8px 30px 8px 14px; border-radius: 10px 10px 0 0;
+      font-size: 12px; color: #222; max-width: 280px;
+      display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bw-favicon { width: 14px; height: 14px; border-radius: 2px; flex-shrink: 0; background: var(--color-primary); }
+    .bw-navBar {
+      background: #fff; padding: 8px 14px; display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .bw-navBtn {
+      width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+      border-radius: 50%; cursor: pointer; color: #5f6368; font-size: 16px; border: none; background: none;
+    }
+    .bw-navBtn:hover { background: #f1f3f4; }
+    .bw-url {
+      flex: 1; background: #f1f3f4; border-radius: 999px; padding: 7px 14px; font-size: 13px; color: #333;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .bw-content { position: relative; overflow: hidden; background: var(--color-bg); }
+
+    /* ================================================================
+       RESPONSIVE
+       ================================================================ */
+    @media (max-width: 1200px) {
+      .pStatsGrid { grid-template-columns: repeat(3, 1fr); }
+      .pKb-cardGrid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 1024px) {
+      .pStatsGrid { grid-template-columns: repeat(2, 1fr); }
+      .pAgentGrid { grid-template-columns: repeat(2, 1fr); }
+      .pDash-columns { grid-template-columns: 1fr; }
+      .pKb-cardGrid { grid-template-columns: repeat(2, 1fr); }
+      .pSettings-layout { flex-direction: column; }
+      .pSettings-nav { width: 100%; display: flex; gap: 4px; overflow-x: auto; }
+    }
+    @media (max-width: 768px) {
+      .pApp-sidebar {
+        width: var(--sidebar-collapsed-width);
+      }
+      .pApp-logoText, .pApp-logoSub, .pApp-navItem span, .pApp-navBadge,
+      .pApp-aiStatusLabel, .pApp-aiStatusSub, .pApp-navSectionLabel { display: none; }
+      .pApp-navItem { justify-content: center; padding: 10px; }
+      .pApp-navItem.active::before { display: none; }
+      .pApp-main { padding: var(--space-lg); }
+      .pStatsGrid { grid-template-columns: 1fr; }
+      .pAgentGrid { grid-template-columns: 1fr; }
+      .pChat-layout { flex-direction: column; height: auto; }
+      .pChat-sidebar { width: 100%; max-height: 160px; }
+      .pChat-msg { max-width: 90%; }
+      .pKb-cardGrid { grid-template-columns: 1fr; }
+      .pStatsBar { font-size: 11px; gap: var(--space-sm); }
+      .pForm-row { grid-template-columns: 1fr; }
+      .pSteps { flex-direction: column; gap: var(--space-lg); }
+      .pStep:not(:last-child)::after { display: none; }
+      .pWelcomeBanner { flex-direction: column; text-align: center; gap: var(--space-lg); }
+    }
+    @media (max-width: 576px) {
+      .pChat-layout { border-radius: var(--radius-lg); }
+      .pChat-msg { max-width: 95%; }
+      .pChat-header { flex-direction: column; gap: var(--space-sm); align-items: flex-start; }
+      .pStatsGrid { gap: var(--space-sm); }
+    }
+
+    /* ================================================================
+       ACCESSIBILITY — prefers-reduced-motion
+       ================================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      .pStatusDot { animation: none !important; }
+      .pTypingIndicator-dot { animation: none !important; opacity: 0.5; }
+      .pStreamCursor::after { animation: none !important; opacity: 1; }
+      .pConfidenceBanner { transition: none !important; }
+      .pChartPlaceholder, .pChartBar { transition: none !important; }
+      .pAgentCard { animation: none !important; transform: none !important; }
+      .pStatCard { animation: none !important; }
+      .pPage-header { animation: none !important; }
+      .pChat-msg { animation: none !important; }
+      .pWelcomeBanner { animation: none !important; }
+      .pToolCall { animation: none !important; }
+      .pShimmer { animation: none !important; }
+      .pForm-slider::-webkit-slider-thumb { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- ==================== DATA ==================== -->
+  <script type="text/babel">
+    const pData = {
+      agents: [
+        { id: 'a1', name: '客户支持专员', status: 'online', model: 'claude-sonnet-4-5', description: '处理客户咨询、投诉处理、产品问答', lastActive: '2分钟前', conversations: 3, accuracy: 97, responseTime: 1.2, channel: ['web', 'api'] },
+        { id: 'a2', name: '数据分析师', status: 'thinking', model: 'claude-sonnet-4-5', description: '数据查询、报表生成、趋势分析', lastActive: '1分钟前', conversations: 5, accuracy: 94, responseTime: 2.5, channel: ['api'] },
+        { id: 'a3', name: '文档撰写助手', status: 'online', model: 'claude-haiku-4-5', description: '技术文档、API文档、使用指南生成', lastActive: '5分钟前', conversations: 2, accuracy: 91, responseTime: 0.8, channel: ['web'] },
+        { id: 'a4', name: '代码审查员', status: 'paused', model: 'claude-sonnet-4-5', description: '代码审查、安全检查、性能优化建议', lastActive: '15分钟前', conversations: 0, accuracy: 96, responseTime: 0, channel: ['api'] },
+        { id: 'a5', name: '知识库管理员', status: 'online', model: 'claude-haiku-4-5', description: '文档入库、索引管理、知识检索优化', lastActive: '3分钟前', conversations: 1, accuracy: 89, responseTime: 0.5, channel: ['web', 'api'] },
+        { id: 'a6', name: '翻译专员', status: 'error', model: 'claude-sonnet-4-5', description: '多语言翻译、本地化审核', lastActive: '30分钟前', conversations: 2, accuracy: 78, responseTime: 0, channel: ['web'] },
+      ],
+      conversations: [
+        { id: 'c1', agentId: 'a1', title: '产品退换货流程咨询', preview: '请问退货的时效是多久？', time: '2分钟前', unread: 0 },
+        { id: 'c2', agentId: 'a1', title: '账号密码重置问题', preview: '我忘记了管理员账号密码', time: '15分钟前', unread: 1 },
+        { id: 'c3', agentId: 'a2', title: 'Q3销售数据分析', preview: '帮我生成第三季度的销售趋势图', time: '1小时前', unread: 0 },
+        { id: 'c4', agentId: 'a3', title: 'API文档v2更新', preview: '需要更新用户认证接口的文档说明', time: '3小时前', unread: 0 },
+        { id: 'c5', agentId: 'a5', title: '新知识入库', preview: '上传了2024产品白皮书PDF', time: '1天前', unread: 0 },
+      ],
+      documents: [
+        { id: 'd1', name: '2024产品白皮书.pdf', type: 'PDF', size: '2.4 MB', status: 'indexed', chunks: 24, date: '2024-12-10' },
+        { id: 'd2', name: '技术架构说明.docx', type: 'DOCX', size: '1.8 MB', status: 'indexed', chunks: 18, date: '2024-12-09' },
+        { id: 'd3', name: 'API接口规范v3.pdf', type: 'PDF', size: '856 KB', status: 'indexed', chunks: 12, date: '2024-12-08' },
+        { id: 'd4', name: '常见问题FAQ.csv', type: 'CSV', size: '320 KB', status: 'indexing', chunks: 0, date: '2024-12-11' },
+        { id: 'd5', name: '用户手册_英文版.docx', type: 'DOCX', size: '3.2 MB', status: 'pending', chunks: 0, date: '2024-12-11' },
+      ],
+      kbList: [
+        { id: 'kb1', name: '产品文档', docs: 24, size: '12 MB', status: 'synced', updated: '2小时前' },
+        { id: 'kb2', name: '技术手册', docs: 56, size: '34 MB', status: 'synced', updated: '1天前' },
+        { id: 'kb3', name: 'FAQ 库', docs: 128, size: '5 MB', status: 'indexing', updated: '5天前' },
+        { id: 'kb4', name: '培训材料', docs: 8, size: '45 MB', status: 'pending', updated: '3天前' },
+      ],
+      mockResponses: [
+        '根据您的查询，退货时效为 **收货后7天内** 可申请无理由退货。需要满足以下条件：\n\n1. 商品完好未拆封\n2. 包装附件齐全\n3. 非定制类商品\n\n具体流程如下：\n\n登录平台 → 订单中心 → 申请退货 → 填写原因 → 等待审核（通常1-2个工作日）\n\n[来源: 退换货政策 v3.2]',
+        '关于账号密码重置，您可以按以下步骤操作：\n\n1. 在登录页面点击"忘记密码"\n2. 输入绑定的邮箱/手机号\n3. 查收验证码\n4. 设置新密码（需8位以上，含大小写字母和数字）\n\n如仍无法登录，请联系超级管理员。\n\n[来源: 用户管理手册]',
+      ],
+      suggestions: ['昨日销售数据', '创建工单', '查看系统日志', '帮助'],
+    };
+
+    const statusLabels = { online: '在线', thinking: '处理中', paused: '暂停', error: '异常', offline: '离线' };
+    const statusColors = { online: '#10B981', thinking: '#6366F1', paused: '#F59E0B', error: '#DC2626', offline: '#94A3B8' };
+
+    Object.assign(window, { pData, statusLabels, statusColors });
+  </script>
+
+  <!-- ==================== PRIMITIVES ==================== -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    /* ---- StatusDot ---- */
+    function PStatusDot({ status, size }) {
+      const dotSize = size === 'sm' ? 8 : size === 'lg' ? 14 : 10;
+      const cls = status === 'busy' ? 'online' : status === 'idle' ? 'offline' : status;
+      return React.createElement('span', {
+        className: `pStatusDot ${cls}`,
+        style: { width: dotSize, height: dotSize },
+        'aria-label': statusLabels[status] || status,
+      });
+    }
+
+    /* ---- Status Badge ---- */
+    function PStatusBadge({ status, size }) {
+      const label = statusLabels[status] || status;
+      const color = statusColors[status] || '#94A3B8';
+      const bgMap = { online: '#ECFDF5', thinking: '#EEF2FF', paused: '#FFFBEB', error: '#FEF2F2', offline: '#F1F5F9' };
+      const style = {
+        display: 'inline-flex', alignItems: 'center', gap: 5,
+        padding: size === 'sm' ? '2px 8px' : '3px 10px',
+        borderRadius: 999, fontSize: size === 'sm' ? 10 : 11, fontWeight: 600,
+        background: bgMap[status] || '#F1F5F9', color: color,
+      };
+      return React.createElement('span', { style, 'aria-label': `状态: ${label}` }, [
+        React.createElement(PStatusDot, { status, size: 'sm', key: 'd' }),
+        React.createElement('span', { key: 'l' }, label),
+      ]);
+    }
+
+    /* ---- Button ---- */
+    function PBtn({ variant, size, children, onClick, style: extStyle, disabled, className }) {
+      const cls = ['pBtn', `pBtn-${variant || 'primary'}`, size === 'sm' ? 'pBtn-sm' : '', className || ''].filter(Boolean).join(' ');
+      return React.createElement('button', { className: cls, onClick, style: extStyle, disabled }, children);
+    }
+
+    /* ---- Card ---- */
+    function PCard({ title, children, action, bodyStyle, noHover }) {
+      return React.createElement('div', { className: 'pCard', style: noHover ? {} : {} }, [
+        title ? React.createElement('div', { className: 'pCard-header', key: 'h' }, [
+          React.createElement('span', { className: 'pCard-title', key: 't' }, title),
+          action ? React.createElement('div', { key: 'a' }, action) : null,
+        ]) : null,
+        React.createElement('div', { className: 'pCard-body', style: bodyStyle, key: 'b' }, children),
+      ]);
+    }
+
+    /* ---- Stat Card (KPI with colored left border) ---- */
+    function PStatCard({ label, value, trend, trendLabel, colorClass, color }) {
+      const up = trend > 0;
+      return React.createElement('div', { className: `pStatCard color-${colorClass || 'primary'}` }, [
+        React.createElement('div', { className: 'pStatCard-label', key: 'l' }, label),
+        React.createElement('div', { className: 'pStatCard-value', style: color ? { color } : {}, key: 'v' }, value),
+        trend != null ? React.createElement('div', { className: `pStatCard-trend ${up ? 'up' : 'down'}`, key: 'c' }, [
+          React.createElement('span', null, up ? '\u2191' : '\u2193'),
+          React.createElement('span', null, `${Math.abs(trend)}%`),
+          trendLabel ? React.createElement('span', null, trendLabel) : null,
+        ]) : null,
+      ]);
+    }
+
+    /* ---- Filter Tag Button ---- */
+    function PFilterTag({ label, active, onClick, color }) {
+      const cls = `pTag pTag-${color || 'gray'}`;
+      const style = {
+        cursor: 'pointer', transition: 'all 0.15s',
+        opacity: active ? 1 : 0.6,
+        ...(active ? { boxShadow: '0 0 0 1px currentColor' } : {}),
+      };
+      return React.createElement('span', { className: cls, onClick, style }, label);
+    }
+
+    /* ---- Toggle Switch ---- */
+    function PToggle({ on, onChange }) {
+      return React.createElement('button', {
+        className: `pSettings-toggle ${on ? 'on' : ''}`,
+        onClick: () => onChange && onChange(!on),
+        'aria-label': on ? '已开启' : '已关闭',
+        'aria-checked': on,
+        role: 'switch',
+      }, React.createElement('div', { className: 'pSettings-toggleKnob' }));
+    }
+
+    Object.assign(window, {
+      PStatusDot, PStatusBadge, PBtn, PCard, PStatCard,
+      PFilterTag, PToggle,
+      useState, useEffect, useRef, useCallback,
+    });
+  </script>
+
+  <!-- ==================== AI-NATIVE COMPONENTS ==================== -->
+  <script type="text/babel">
+    /* ---- Typing Indicator ---- */
+    function PTypingIndicator() {
+      return React.createElement('div', { className: 'pTypingIndicator', 'aria-label': 'AI 正在输入' },
+        [0,1,2].map(i => React.createElement('div', { className: 'pTypingIndicator-dot', key: i }))
+      );
+    }
+
+    /* ---- Streaming Text ---- */
+    function PStreamingText({ content, streaming }) {
+      return React.createElement('span', { className: streaming ? 'pStreamCursor' : undefined },
+        content.split('\n').map((line, i) =>
+          React.createElement('span', { key: i }, [
+            i > 0 ? React.createElement('br') : null,
+            (() => {
+              const parts = line.split(/(\*\*[^*]+\*\*)/g);
+              return parts.map((p, j) => {
+                if (p.startsWith('**') && p.endsWith('**')) {
+                  return React.createElement('strong', { key: j, style: { fontWeight: 600 } }, p.slice(2, -2));
+                }
+                return p;
+              });
+            })()
+          ])
+        )
+      );
+    }
+
+    /* ---- Tool Call Notification ---- */
+    function PToolCall({ name, status }) {
+      const done = status === 'done';
+      const icon = done ? '\u2705' : '\uD83D\uDD0D';
+      const text = done ? `已完成: ${name}` : `${name}...`;
+      return React.createElement('div', { className: `pToolCall ${done ? 'pToolCall-done' : ''}`, role: 'status' }, [
+        React.createElement('div', { className: 'pToolCall-spinner', key: 's' }),
+        React.createElement('span', { key: 't' }, icon),
+        React.createElement('span', { key: 'l' }, text),
+      ]);
+    }
+
+    /* ---- Confidence Banner ---- */
+    function PConfidenceBanner({ level, value, onTransfer }) {
+      const lvl = level || (value >= 0.65 ? 'high' : value >= 0.55 ? 'medium' : 'low');
+      const labels = { high: 'AI 响应可靠性较高', medium: '以上信息仅供参考，建议核实关键数据', low: '把握度有限，建议咨询专家' };
+      const pct = value != null ? Math.round(value * 100) : (lvl === 'high' ? 85 : lvl === 'medium' ? 60 : 35);
+      return React.createElement('div', { className: `pConfidenceBanner pConfidence-${lvl}`, role: 'status' }, [
+        React.createElement('span', { key: 'l', style: { flex: 1 } }, labels[lvl]),
+        React.createElement('div', { className: 'pConfidenceBar', key: 'b' },
+          React.createElement('div', { className: `pConfidenceBar-fill ${lvl}`, style: { width: `${pct}%` } })
+        ),
+        React.createElement('span', { key: 'v', style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 11 } }, `${pct}%`),
+        lvl === 'low' && onTransfer ? React.createElement(PBtn, { variant: 'ghost', size: 'sm', onClick: onTransfer, key: 't' }, '转人工') : null,
+      ]);
+    }
+
+    /* ---- Citation ---- */
+    function PCitation({ label, onClick }) {
+      return React.createElement('button', {
+        className: 'pCitation',
+        onClick,
+        title: '查看来源',
+        'aria-label': `来源 ${label}`,
+      }, `[${label}]`);
+    }
+
+    /* ---- Feedback Buttons ---- */
+    function PFeedbackButtons({ onFeedback }) {
+      const [active, setActive] = useState(null);
+      const handleClick = (val) => {
+        const next = active === val ? null : val;
+        setActive(next);
+        onFeedback && onFeedback(next);
+      };
+      return React.createElement('div', { className: 'pFeedbackBtns' }, [
+        React.createElement('button', {
+          className: `pFeedbackBtn ${active === 'up' ? 'active' : ''}`,
+          onClick: () => handleClick('up'),
+          key: 'up',
+          title: '有帮助',
+          'aria-label': '有帮助',
+        }, '\u2191'),
+        React.createElement('button', {
+          className: `pFeedbackBtn ${active === 'down' ? 'active' : ''}`,
+          onClick: () => handleClick('down'),
+          key: 'down',
+          title: '没帮助',
+          'aria-label': '没帮助',
+        }, '\u2193'),
+      ]);
+    }
+
+    /* ---- Connection Status ---- */
+    function PConnectionStatus({ connected, connectionId }) {
+      return React.createElement('div', { className: 'pConnStatus', 'aria-label': connected ? '已连接' : '未连接' }, [
+        React.createElement('div', { className: `pConnStatus-dot ${connected ? 'connected' : 'disconnected'}` }),
+        React.createElement('span', null, connected ? '已连接' : '断开连接'),
+        connectionId ? React.createElement('span', { style: { fontFamily: "'JetBrains Mono', monospace" } }, connectionId) : null,
+      ]);
+    }
+
+    Object.assign(window, {
+      PTypingIndicator, PStreamingText, PToolCall, PConfidenceBanner,
+      PCitation, PFeedbackButtons, PConnectionStatus,
+    });
+  </script>
+
+  <!-- ==================== PAGES ==================== -->
+  <script type="text/babel">
+    /* ================================================================
+       PAGE: DASHBOARD (P01)
+       ================================================================ */
+    function PDashboard({ onNavigate }) {
+      const online = pData.agents.filter(a => a.status === 'online').length;
+      const thinking = pData.agents.filter(a => a.status === 'thinking').length;
+      const error = pData.agents.filter(a => a.status === 'error').length;
+      const total = pData.agents.length;
+      const totalConvs = pData.agents.reduce((s, a) => s + a.conversations, 0);
+      const successRate = Math.round(pData.agents.reduce((s, a) => s + a.accuracy, 0) / total);
+      const avgResponse = (pData.agents.filter(a => a.responseTime > 0).reduce((s, a) => s + a.responseTime, 0) / pData.agents.filter(a => a.responseTime > 0).length).toFixed(1);
+
+      return React.createElement('div', null, [
+        /* Welcome Banner */
+        React.createElement('div', { className: 'pWelcomeBanner', key: 'welcome' }, [
+          React.createElement('div', null, [
+            React.createElement('div', { className: 'pWelcomeBanner-title' }, '欢迎回来，管理员'),
+            React.createElement('div', { className: 'pWelcomeBanner-desc' }, '系统运行正常，今天已有 12 次对话'),
+          ]),
+          React.createElement(PBtn, { variant: 'primary', onClick: () => onNavigate('agents/new') }, '+ 快速创建 Agent'),
+        ]),
+
+        /* KPI Row */
+        React.createElement('div', { className: 'pStatsGrid', key: 'kpi' }, [
+          React.createElement(PStatCard, { label: '活跃 Agents', value: online, trend: 8, trendLabel: '较昨日', colorClass: 'success', key: 'k1' }),
+          React.createElement(PStatCard, { label: '处理中', value: thinking, colorClass: 'ai', key: 'k2' }),
+          React.createElement(PStatCard, { label: '今日对话', value: totalConvs, trend: 23, trendLabel: '较昨日', colorClass: 'primary', key: 'k3' }),
+          React.createElement(PStatCard, { label: '成功率', value: `${successRate}%`, trend: 2, trendLabel: '较昨日', colorClass: 'success', key: 'k4' }),
+          React.createElement(PStatCard, { label: '平均响应', value: `${avgResponse}s`, trend: -5, trendLabel: '较昨日', colorClass: 'ai', key: 'k5' }),
+        ]),
+
+        /* Two-Column Layout */
+        React.createElement('div', { className: 'pDash-columns', key: 'columns' }, [
+          /* Left Column */
+          React.createElement('div', { className: 'pDash-left', key: 'left' }, [
+            /* Agent Distribution */
+            React.createElement(PCard, { title: 'Agent 状态分布', bodyStyle: { padding: '12px 20px' }, key: 'dist' },
+              React.createElement('div', { className: 'pPiePlaceholder' }, [
+                React.createElement('div', { className: 'pPieDonut', key: 'donut' }),
+                React.createElement('div', { className: 'pPieLegend', key: 'legend' }, [
+                  React.createElement('div', { className: 'pPieLegendItem' }, [
+                    React.createElement('div', { className: 'pPieLegendDot', style: { background: '#10B981' } }),
+                    React.createElement('span', null, `在线 ${online} 个`),
+                  ]),
+                  React.createElement('div', { className: 'pPieLegendItem' }, [
+                    React.createElement('div', { className: 'pPieLegendDot', style: { background: '#6366F1' } }),
+                    React.createElement('span', null, `处理中 ${thinking} 个`),
+                  ]),
+                  React.createElement('div', { className: 'pPieLegendItem' }, [
+                    React.createElement('div', { className: 'pPieLegendDot', style: { background: '#F59E0B' } }),
+                    React.createElement('span', null, `暂停 ${pData.agents.filter(a => a.status === 'paused').length} 个`),
+                  ]),
+                  React.createElement('div', { className: 'pPieLegendItem' }, [
+                    React.createElement('div', { className: 'pPieLegendDot', style: { background: '#DC2626' } }),
+                    React.createElement('span', null, `异常 ${error} 个`),
+                  ]),
+                  React.createElement('div', { className: 'pPieLegendItem' }, [
+                    React.createElement('div', { className: 'pPieLegendDot', style: { background: '#94A3B8' } }),
+                    React.createElement('span', null, `离线 ${pData.agents.filter(a => a.status === 'offline').length} 个`),
+                  ]),
+                ]),
+              ])
+            ),
+            /* Conversation Trend */
+            React.createElement('div', { style: { marginTop: 16 } },
+              React.createElement(PCard, { title: '对话量趋势（近12小时）', key: 'trend' },
+                React.createElement('div', { className: 'pChartPlaceholder' },
+                  Array.from({ length: 12 }).map((_, i) =>
+                    React.createElement('div', { className: 'pChartBar', key: i })
+                  )
+                )
+              )
+            ),
+            /* Active Agent Ranking (simplified as table) */
+            React.createElement('div', { style: { marginTop: 16 } },
+              React.createElement(PCard, { title: '活跃 Agent 排行', bodyStyle: { padding: 0 }, key: 'rank' },
+                React.createElement('table', { className: 'pTable' }, [
+                  React.createElement('thead', { key: 'th' },
+                    React.createElement('tr', null, [
+                      React.createElement('th', null, '名称'),
+                      React.createElement('th', null, '对话数'),
+                      React.createElement('th', null, '成功率'),
+                      React.createElement('th', null, '响应'),
+                    ])
+                  ),
+                  React.createElement('tbody', { key: 'tb' },
+                    pData.agents.filter(a => a.conversations > 0).sort((a, b) => b.conversations - a.conversations).map(a =>
+                      React.createElement('tr', { key: a.id, style: { cursor: 'pointer' }, onClick: () => onNavigate('agents') }, [
+                        React.createElement('td', { style: { fontWeight: 600 } }, a.name),
+                        React.createElement('td', null, a.conversations),
+                        React.createElement('td', null, React.createElement('span', { style: { color: a.accuracy >= 90 ? '#10B981' : a.accuracy >= 80 ? '#F59E0B' : '#DC2626', fontWeight: 500 } }, `${a.accuracy}%`)),
+                        React.createElement('td', { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 12 } }, a.responseTime > 0 ? `${a.responseTime}s` : '-'),
+                      ])
+                    )
+                  ),
+                ])
+              )
+            ),
+          ]),
+
+          /* Right Column */
+          React.createElement('div', { className: 'pDash-right', key: 'right' }, [
+            /* Recent Conversations */
+            React.createElement(PCard, { title: '最近对话', bodyStyle: { padding: '8px 20px' }, key: 'recent' },
+              pData.conversations.slice(0, 5).map(c =>
+                React.createElement('div', { className: 'pRecentConv', key: c.id, onClick: () => onNavigate('chat') }, [
+                  React.createElement('div', { className: 'pRecentConv-avatar' }, c.agentId === 'a1' ? '客' : c.agentId === 'a2' ? '数' : '文'),
+                  React.createElement('div', { className: 'pRecentConv-content' }, [
+                    React.createElement('div', { className: 'pRecentConv-title' }, c.unread > 0 ? React.createElement('span', null, [
+                      React.createElement('span', { className: 'pChat-convBadge' }),
+                      c.title,
+                    ]) : c.title),
+                    React.createElement('div', { className: 'pRecentConv-preview' }, c.preview),
+                  ]),
+                  React.createElement('div', { className: 'pRecentConv-time' }, c.time),
+                ])
+              )
+            ),
+            /* Agent Health Status */
+            React.createElement('div', { style: { marginTop: 16 } },
+              React.createElement(PCard, { title: 'Agent 健康状态', bodyStyle: { padding: '8px 20px' }, key: 'health' },
+                pData.agents.map(a =>
+                  React.createElement('div', { className: 'pHealthCard', key: a.id }, [
+                    React.createElement(PStatusDot, { status: a.status }),
+                    React.createElement('div', { className: 'pHealthCard-info' }, [
+                      React.createElement('div', { className: 'pHealthCard-name' }, a.name),
+                      React.createElement('div', { className: 'pHealthCard-meta' }, `${a.conversations} 对话 · ${a.accuracy}% 准确率`),
+                    ]),
+                    React.createElement('div', { className: 'pHealthCard-metric' }, a.responseTime > 0 ? `${a.responseTime}s` : '-'),
+                  ])
+                )
+              )
+            ),
+            /* Quick Actions + System Uptime */
+            React.createElement('div', { style: { marginTop: 16 } },
+              React.createElement(PCard, { title: '快速操作', key: 'quick' },
+                React.createElement('div', { className: 'pQuickActions' }, [
+                  React.createElement('button', { className: 'pQuickAction', onClick: () => onNavigate('agents/new') }, [
+                    React.createElement('span', { className: 'pQuickAction-icon' }, '+'),
+                    React.createElement('span', null, '创建 Agent'),
+                  ]),
+                  React.createElement('button', { className: 'pQuickAction', onClick: () => onNavigate('chat') }, [
+                    React.createElement('span', { className: 'pQuickAction-icon' }, '\uD83D\uDCAC'),
+                    React.createElement('span', null, '发起对话'),
+                  ]),
+                  React.createElement('button', { className: 'pQuickAction', onClick: () => onNavigate('knowledge') }, [
+                    React.createElement('span', { className: 'pQuickAction-icon' }, '\uD83D\uDCC1'),
+                    React.createElement('span', null, '知识库'),
+                  ]),
+                  React.createElement('button', { className: 'pQuickAction', onClick: () => onNavigate('settings') }, [
+                    React.createElement('span', { className: 'pQuickAction-icon' }, '\u2699'),
+                    React.createElement('span', null, '系统设置'),
+                  ]),
+                ])
+              )
+            ),
+            /* System Info */
+            React.createElement('div', { style: { marginTop: 16 } },
+              React.createElement(PCard, { noHover: true, key: 'sysinfo' },
+                React.createElement('div', { style: { fontSize: 12, lineHeight: 1.8, color: '#64748B' } }, [
+                  React.createElement('div', null, ['系统运行: ', React.createElement('span', { style: { color: '#1E293B', fontWeight: 600 } }, '72h 36m')]),
+                  React.createElement('div', null, ['Pipeline: ', React.createElement('span', { style: { color: '#1E293B', fontWeight: 600 } }, '3-Phase 线性调度器')]),
+                  React.createElement('div', null, ['RAG: ', React.createElement('span', { style: { color: '#1E293B', fontWeight: 600 } }, 'Chroma + BM25 混合检索')]),
+                ])
+              )
+            ),
+          ]),
+        ]),
+      ]);
+    }
+
+    /* ================================================================
+       PAGE: AGENT LIST (P02)
+       ================================================================ */
+    function PAgentList({ onNavigate, onSelectAgent }) {
+      const [search, setSearch] = useState('');
+      const [statusFilter, setStatusFilter] = useState(null);
+      const [selected, setSelected] = useState([]);
+      const [viewMode, setViewMode] = useState('grid');
+
+      const statuses = ['online', 'thinking', 'paused', 'error', 'offline'];
+
+      const filtered = pData.agents.filter(a => {
+        if (search && !a.name.toLowerCase().includes(search.toLowerCase())) return false;
+        if (statusFilter && a.status !== statusFilter) return false;
+        return true;
+      });
+
+      const toggleSelect = (id) => {
+        setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+      };
+      const toggleAll = () => {
+        setSelected(prev => prev.length === filtered.length ? [] : filtered.map(a => a.id));
+      };
+
+      const stats = {};
+      statuses.forEach(s => stats[s] = pData.agents.filter(a => a.status === s).length);
+
+      return React.createElement('div', null, [
+        /* Page Header */
+        React.createElement('div', { className: 'pPage-header', key: 'h' }, [
+          React.createElement('div', { className: 'pPage-headerRow' }, [
+            React.createElement('div', null, [
+              React.createElement('h1', { className: 'pPage-title' }, '数字专员'),
+              React.createElement('p', { className: 'pPage-subtitle' }, `共 ${pData.agents.length} 个 Agent`),
+            ]),
+            React.createElement('div', { style: { display: 'flex', gap: 8 } }, [
+              React.createElement(PBtn, { variant: 'ghost', size: 'sm', onClick: () => setViewMode(viewMode === 'grid' ? 'table' : 'grid') }, viewMode === 'grid' ? '\u2630 列表' : '\u25A6 卡片'),
+              React.createElement(PBtn, { variant: 'primary', onClick: () => onNavigate('agents/new') }, '+ 新建专员'),
+            ]),
+          ]),
+        ]),
+
+        /* Filter Bar */
+        React.createElement('div', { className: 'pFilterBar', key: 'f' }, [
+          React.createElement('input', {
+            className: 'pSearchInput',
+            placeholder: '搜索专员名称...',
+            value: search,
+            onChange: e => setSearch(e.target.value),
+            'aria-label': '搜索专员',
+          }),
+          React.createElement(PFilterTag, { label: '全部', active: !statusFilter, onClick: () => setStatusFilter(null), color: 'gray' }),
+          ...statuses.map(s =>
+            React.createElement(PFilterTag, {
+              key: s,
+              label: statusLabels[s],
+              active: statusFilter === s,
+              onClick: () => setStatusFilter(statusFilter === s ? null : s),
+              color: s === 'online' ? 'green' : s === 'thinking' ? 'purple' : s === 'error' ? 'orange' : 'gray',
+            })
+          ),
+        ]),
+
+        /* Stats Bar */
+        React.createElement('div', { className: 'pStatsBar', key: 'stats' }, [
+          React.createElement('span', { className: 'pStatsBar-item' }, ['共 ', React.createElement('span', { className: 'pStatsBar-count' }, pData.agents.length), ' 个 Agent']),
+          ...statuses.map(s =>
+            React.createElement('span', { className: 'pStatsBar-item', key: s }, [
+              React.createElement(PStatusDot, { status: s }),
+              React.createElement('span', null, statusLabels[s]),
+              React.createElement('span', { className: 'pStatsBar-count' }, stats[s]),
+            ])
+          ),
+        ]),
+
+        /* Batch Action Bar */
+        selected.length > 0 ? React.createElement('div', { className: 'pBatchBar', key: 'batch' }, [
+          React.createElement('span', { className: 'pBatchBar-count' }, `已选择 ${selected.length} 个`),
+          React.createElement(PBtn, { variant: 'ghost', size: 'sm' }, '启动'),
+          React.createElement(PBtn, { variant: 'ghost', size: 'sm' }, '停止'),
+          React.createElement(PBtn, { variant: 'ghost', size: 'sm' }, '删除'),
+          React.createElement(PBtn, { variant: 'ghost', size: 'sm' }, '导出'),
+          React.createElement(PBtn, { variant: 'ghost', size: 'sm', onClick: () => setSelected([]) }, '取消'),
+        ]) : null,
+
+        /* View: Grid */
+        viewMode === 'grid' ? React.createElement('div', { className: 'pAgentGrid', key: 'grid' },
+          filtered.map(a =>
+            React.createElement('div', {
+              className: 'pAgentCard',
+              key: a.id,
+              onClick: () => { onSelectAgent && onSelectAgent(a); onNavigate('agents/edit'); },
+              style: { animationDelay: `${pData.agents.indexOf(a) * 0.05}s` },
+            }, [
+              React.createElement('div', { className: 'pAgentCard-header' }, [
+                React.createElement('div', null, [
+                  React.createElement('div', { className: 'pAgentCard-name' }, a.name),
+                  React.createElement('div', { className: 'pAgentCard-model' }, a.model),
+                ]),
+                React.createElement(PStatusBadge, { status: a.status, size: 'sm' }),
+              ]),
+              React.createElement('div', { className: 'pAgentCard-desc' }, a.description),
+              React.createElement('div', { className: 'pAgentCard-footer' }, [
+                React.createElement('span', null, `${a.conversations} 对话 · ${a.accuracy}% 准确率`),
+                React.createElement('div', { className: 'pAgentCard-channel' },
+                  a.channel.map(ch => React.createElement('span', { className: 'pAgentCard-channelTag', key: ch }, ch))
+                ),
+              ]),
+            ])
+          )
+        ) : null,
+
+        /* View: Table */
+        viewMode === 'table' ? React.createElement(PCard, { bodyStyle: { padding: 0 }, key: 'table' },
+          React.createElement('table', { className: 'pTable' }, [
+            React.createElement('thead', { key: 'th' },
+              React.createElement('tr', null, [
+                React.createElement('th', { style: { width: 40 } },
+                  React.createElement('input', { type: 'checkbox', className: 'pTable-checkbox', checked: selected.length === filtered.length && filtered.length > 0, onChange: toggleAll, 'aria-label': '全选' })
+                ),
+                React.createElement('th', null, '名称'),
+                React.createElement('th', null, '模型'),
+                React.createElement('th', null, '状态'),
+                React.createElement('th', null, '对话数'),
+                React.createElement('th', null, '准确率'),
+                React.createElement('th', null, '响应'),
+                React.createElement('th', null, '最后活跃'),
+                React.createElement('th', null, '操作'),
+              ])
+            ),
+            React.createElement('tbody', { key: 'tb' },
+              filtered.map(a =>
+                React.createElement('tr', {
+                  key: a.id,
+                  className: selected.includes(a.id) ? 'selected' : '',
+                  onClick: () => { onSelectAgent && onSelectAgent(a); onNavigate('agents/edit'); },
+                  style: { cursor: 'pointer' },
+                }, [
+                  React.createElement('td', { onClick: e => e.stopPropagation() },
+                    React.createElement('input', { type: 'checkbox', className: 'pTable-checkbox', checked: selected.includes(a.id), onChange: () => toggleSelect(a.id), 'aria-label': `选择 ${a.name}` })
+                  ),
+                  React.createElement('td', { style: { fontWeight: 600 } }, a.name),
+                  React.createElement('td', { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 12 } }, a.model),
+                  React.createElement('td', null, React.createElement(PStatusBadge, { status: a.status, size: 'sm' })),
+                  React.createElement('td', null, a.conversations),
+                  React.createElement('td', null, React.createElement('span', { style: { color: a.accuracy >= 90 ? '#10B981' : a.accuracy >= 80 ? '#F59E0B' : '#DC2626', fontWeight: 500 } }, `${a.accuracy}%`)),
+                  React.createElement('td', { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: a.responseTime > 5 ? '#DC2626' : undefined } }, a.responseTime > 0 ? `${a.responseTime}s` : '-'),
+                  React.createElement('td', { style: { color: '#64748B', fontSize: 12 } }, a.lastActive),
+                  React.createElement('td', null,
+                    React.createElement('button', {
+                      style: { background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: '#94A3B8', padding: '0 4px' },
+                      onClick: e => { e.stopPropagation(); alert(`操作菜单: ${a.name}`); },
+                      'aria-label': '更多操作',
+                    }, '\u22EF')
+                  ),
+                ])
+              )
+            ),
+          ])
+        ) : null,
+
+        /* Empty State */
+        filtered.length === 0 ? React.createElement('div', { className: 'pEmptyState', key: 'empty' }, [
+          React.createElement('div', { className: 'pEmptyState-icon' }, '\uD83E\uDD16'),
+          React.createElement('div', { className: 'pEmptyState-text' }, '没有找到匹配的 Agent'),
+          React.createElement(PBtn, { variant: 'primary', onClick: () => onNavigate('agents/new') }, '创建 Agent'),
+        ]) : null,
+      ]);
+    }
+
+    /* ================================================================
+       PAGE: AGENT FORM (P03) — 3-Step Wizard
+       ================================================================ */
+    function PAgentForm({ agent, onBack }) {
+      const isNew = !agent;
+      const [step, setStep] = useState(1);
+      const [name, setName] = useState(agent ? agent.name : '');
+      const [desc, setDesc] = useState(agent ? agent.description : '');
+      const [sysPrompt, setSysPrompt] = useState(agent ? `你是一个专业的${agent.name}，负责${agent.description}` : '');
+      const [model, setModel] = useState(agent ? agent.model : 'claude-sonnet-4-5');
+      const [temperature, setTemperature] = useState(0.7);
+      const [maxTokens, setMaxTokens] = useState(2048);
+      const [topP, setTopP] = useState(0.9);
+      const [maxIter, setMaxIter] = useState(25);
+      const [toolDelay, setToolDelay] = useState(0.5);
+      const [tools, setTools] = useState({ web_search: true, code_executor: false, file_reader: true, image_gen: false });
+      const [kb, setKb] = useState([]);
+      const [channels, setChannels] = useState({ web: true, feishu: false, dingtalk: false, slack: false });
+
+      const toggleTool = (t) => setTools(prev => ({ ...prev, [t]: !prev[t] }));
+      const toggleChannel = (c) => setChannels(prev => ({ ...prev, [c]: !prev[c] }));
+
+      const steps = [
+        { num: 1, label: '基础设置' },
+        { num: 2, label: '模型配置' },
+        { num: 3, label: '知识库绑定' },
+      ];
+
+      const StepIcon = ({ num, label, current, completed }) => {
+        const cls = completed ? 'completed' : current ? 'active' : '';
+        return React.createElement('div', { className: `pStep ${cls}` }, [
+          React.createElement('div', { className: 'pStep-number' }, completed ? '\u2713' : num),
+          React.createElement('div', { className: 'pStep-label' }, label),
+        ]);
+      };
+
+      const handleSave = () => {
+        alert(isNew ? 'Agent 创建成功！（配置验证通过）' : 'Agent 更新成功！（配置验证通过）');
+        onBack();
+      };
+
+      return React.createElement('div', null, [
+        React.createElement('div', { className: 'pPage-header', key: 'h' }, [
+          React.createElement('button', {
+            onClick: onBack,
+            style: { background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#64748B', marginBottom: 8, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4 },
+            'aria-label': '返回',
+          }, '\u2190 返回'),
+          React.createElement('h1', { className: 'pPage-title' }, isNew ? '新建数字专员' : '编辑数字专员'),
+          React.createElement('p', { className: 'pPage-subtitle' }, isNew ? '配置一个新的 AI 数字专员' : `修改 ${agent.name} 的配置`),
+        ]),
+
+        /* Steps */
+        React.createElement('div', { className: 'pSteps', key: 'steps' },
+          steps.map(s => React.createElement(StepIcon, {
+            key: s.num, num: s.num, label: s.label,
+            current: step === s.num,
+            completed: step > s.num,
+          }))
+        ),
+
+        /* Step 1: Basic Info */
+        step === 1 ? React.createElement(PCard, { title: '基础信息', key: 's1' },
+          React.createElement('div', null, [
+            React.createElement('div', { className: 'pForm-group' }, [
+              React.createElement('label', { className: 'pForm-label' }, 'Agent 名称'),
+              React.createElement('input', { className: 'pForm-input', value: name, onChange: e => setName(e.target.value), placeholder: '例如: 客户支持专员' }),
+            ]),
+            React.createElement('div', { className: 'pForm-group' }, [
+              React.createElement('label', { className: 'pForm-label' }, '角色描述'),
+              React.createElement('div', { className: 'pForm-hint' }, '描述这个 Agent 的功能和职责'),
+              React.createElement('textarea', { className: 'pForm-textarea', value: desc, onChange: e => setDesc(e.target.value), placeholder: '你是一个专业的客服助手，负责...', style: { minHeight: 80 } }),
+            ]),
+            React.createElement('div', { className: 'pForm-group' }, [
+              React.createElement('label', { className: 'pForm-label' }, '系统提示词'),
+              React.createElement('div', { className: 'pForm-hint' }, '使用 {{变量名}} 语法引用动态变量'),
+              React.createElement('textarea', { className: 'pForm-textarea pForm-code', value: sysPrompt, onChange: e => setSysPrompt(e.target.value), style: { minHeight: 120 } }),
+            ]),
+            React.createElement('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } }, [
+              React.createElement('span', { className: 'pTag pTag-blue' }, '客服'),
+              React.createElement('span', { className: 'pTag pTag-blue' }, '售后'),
+              React.createElement('button', { style: { background: 'none', border: '1px dashed #CBD5E1', borderRadius: 999, padding: '2px 10px', fontSize: 11, cursor: 'pointer', color: '#94A3B8', fontFamily: 'inherit' } }, '+ 添加标签'),
+            ]),
+          ])
+        ) : null,
+
+        /* Step 2: Model Config */
+        step === 2 ? React.createElement('div', null, [
+          React.createElement(PCard, { title: '模型配置', key: 's2a' },
+            React.createElement('div', null, [
+              React.createElement('div', { className: 'pForm-group' }, [
+                React.createElement('label', { className: 'pForm-label' }, '模型选择'),
+                React.createElement('select', { className: 'pForm-select', value: model, onChange: e => setModel(e.target.value) },
+                  ['claude-sonnet-4-5', 'claude-haiku-4-5', 'claude-opus-4-5'].map(m =>
+                    React.createElement('option', { key: m, value: m }, m)
+                  )
+                ),
+              ]),
+              React.createElement('div', { className: 'pForm-group' }, [
+                React.createElement('label', { className: 'pForm-label' }, `Temperature: ${temperature}`),
+                React.createElement('div', { className: 'pForm-sliderRow' },
+                  React.createElement('input', { type: 'range', className: 'pForm-slider', min: 0, max: 2, step: 0.1, value: temperature, onChange: e => setTemperature(Number(e.target.value)) }),
+                ),
+              ]),
+              React.createElement('div', { className: 'pForm-group' }, [
+                React.createElement('label', { className: 'pForm-label' }, `Max Tokens: ${maxTokens}`),
+                React.createElement('div', { className: 'pForm-sliderRow' },
+                  React.createElement('input', { type: 'range', className: 'pForm-slider', min: 256, max: 8192, step: 256, value: maxTokens, onChange: e => setMaxTokens(Number(e.target.value)) }),
+                ),
+              ]),
+              React.createElement('div', { className: 'pForm-group', style: { marginBottom: 0 } }, [
+                React.createElement('label', { className: 'pForm-label' }, `Top P: ${topP}`),
+                React.createElement('div', { className: 'pForm-sliderRow' },
+                  React.createElement('input', { type: 'range', className: 'pForm-slider', min: 0, max: 1, step: 0.05, value: topP, onChange: e => setTopP(Number(e.target.value)) }),
+                ),
+              ]),
+            ])
+          ),
+          React.createElement('div', { style: { marginTop: 16 } },
+            React.createElement(PCard, { title: 'Hermes 高级配置', key: 's2b' },
+              React.createElement('div', null, [
+                React.createElement('div', { className: 'pForm-row' }, [
+                  React.createElement('div', { className: 'pForm-group' }, [
+                    React.createElement('label', { className: 'pForm-label' }, '最大迭代次数'),
+                    React.createElement('div', { className: 'pForm-hint' }, '范围 1-100'),
+                    React.createElement('input', { className: 'pForm-input', type: 'number', value: maxIter, onChange: e => setMaxIter(Number(e.target.value)), min: 1, max: 100 }),
+                  ]),
+                  React.createElement('div', { className: 'pForm-group' }, [
+                    React.createElement('label', { className: 'pForm-label' }, '工具延迟 (秒)'),
+                    React.createElement('div', { className: 'pForm-hint' }, '工具调用间隔'),
+                    React.createElement('input', { className: 'pForm-input', type: 'number', value: toolDelay, onChange: e => setToolDelay(Number(e.target.value)), min: 0, max: 10, step: 0.1 }),
+                  ]),
+                ]),
+              ])
+            )
+          ),
+          React.createElement('div', { style: { marginTop: 16 } },
+            React.createElement(PCard, { title: '工具集绑定', key: 's2c' },
+              React.createElement('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+                Object.entries(tools).map(([t, v]) =>
+                  React.createElement('div', {
+                    className: `pToolCheckbox ${v ? 'checked' : ''}`,
+                    key: t,
+                    onClick: () => toggleTool(t),
+                  }, [
+                    React.createElement('input', { type: 'checkbox', checked: v, readOnly: true }),
+                    React.createElement('span', null, t === 'web_search' ? '\uD83C\uDF10 联网搜索' : t === 'code_executor' ? '\uD83D\uDCBB 代码执行' : t === 'file_reader' ? '\uD83D\uDCC4 文件读取' : '\uD83C\uDFA8 图片生成'),
+                  ])
+                )
+              )
+            )
+          ),
+        ]) : null,
+
+        /* Step 3: Knowledge Binding */
+        step === 3 ? React.createElement('div', null, [
+          React.createElement(PCard, { title: '关联知识库', key: 's3a' },
+            React.createElement('div', null, [
+              React.createElement('div', { className: 'pForm-group' }, [
+                React.createElement('label', { className: 'pForm-label' }, '选择知识库'),
+                React.createElement('select', { className: 'pForm-select', defaultValue: '' },
+                  [React.createElement('option', { key: '', value: '', disabled: true }, '请选择知识库...'),
+                   React.createElement('option', { key: 'kb1', value: 'kb1' }, '产品文档'),
+                   React.createElement('option', { key: 'kb2', value: 'kb2' }, '技术手册'),
+                   React.createElement('option', { key: 'kb3', value: 'kb3' }, 'FAQ 库'),]
+                ),
+                React.createElement('div', { style: { marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' } },
+                  ['产品文档', 'FAQ 库'].map(k =>
+                    React.createElement('span', { className: 'pTag pTag-purple', key: k, style: { cursor: 'pointer' } }, [k, ' \u00D7'])
+                  )
+                ),
+              ]),
+            ])
+          ),
+          React.createElement('div', { style: { marginTop: 16 } },
+            React.createElement(PCard, { title: '通道绑定', key: 's3b' },
+              React.createElement('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+                Object.entries(channels).map(([c, v]) =>
+                  React.createElement('div', {
+                    className: `pToolCheckbox ${v ? 'checked' : ''}`,
+                    key: c,
+                    onClick: () => toggleChannel(c),
+                  }, [
+                    React.createElement('input', { type: 'checkbox', checked: v, readOnly: true }),
+                    React.createElement('span', null,
+                      c === 'web' ? '\uD83C\uDF10 Web UI' :
+                      c === 'feishu' ? '\uD83D\uDCE3 飞书 Bot' :
+                      c === 'dingtalk' ? '\uD83D\uDCE3 钉钉 Bot' : '\uD83D\uDCE3 Slack App'
+                    ),
+                  ])
+                )
+              )
+            )
+          ),
+        ]) : null,
+
+        /* Navigation Buttons */
+        React.createElement('div', { style: { marginTop: 24, display: 'flex', gap: 10, justifyContent: 'space-between' } }, [
+          React.createElement('div', null,
+            step > 1 ? React.createElement(PBtn, { variant: 'ghost', onClick: () => setStep(step - 1) }, '\u2190 上一步') : null
+          ),
+          React.createElement('div', { style: { display: 'flex', gap: 10 } }, [
+            React.createElement(PBtn, { variant: 'ghost', onClick: onBack }, '取消'),
+            step < 3
+              ? React.createElement(PBtn, { variant: 'primary', onClick: () => setStep(step + 1) }, '下一步 \u2192')
+              : React.createElement('div', { style: { display: 'flex', gap: 10 } }, [
+                  React.createElement(PBtn, { variant: 'ghost', onClick: () => alert('配置验证中...（Mock）') }, '验证配置'),
+                  React.createElement(PBtn, { variant: 'primary', onClick: handleSave }, isNew ? '提交创建' : '保存修改'),
+                ]),
+          ]),
+        ]),
+      ]);
+    }
+
+    /* ================================================================
+       PAGE: CHAT (P04) — AI-Native Core
+       ================================================================ */
+    function PChat({ agentFilter }) {
+      const [activeConv, setActiveConv] = useState(pData.conversations[0]);
+      const [messages, setMessages] = useState([
+        { role: 'agent', content: '您好！我是客户支持专员，请问有什么可以帮助您？', time: '09:30' },
+      ]);
+      const [input, setInput] = useState('');
+      const [streaming, setStreaming] = useState(false);
+      const [streamContent, setStreamContent] = useState('');
+      const [showTools, setShowTools] = useState(false);
+      const [currentTool, setCurrentTool] = useState('');
+      const [toolDone, setToolDone] = useState(false);
+      const [showConfidence, setShowConfidence] = useState(false);
+      const [confidenceLevel, setConfidenceLevel] = useState('high');
+      const msgEndRef = useRef(null);
+      const streamingRef = useRef(false);
+
+      useEffect(() => {
+        if (msgEndRef.current) {
+          msgEndRef.current.scrollTop = msgEndRef.current.scrollHeight;
+        }
+      }, [messages, streamContent]);
+
+      const startMockStream = useCallback((response) => {
+        setStreaming(true);
+        setStreamContent('');
+        setShowTools(true);
+        setCurrentTool('正在搜索知识库');
+        setToolDone(false);
+        streamingRef.current = true;
+
+        // Phase 1: tool call
+        setTimeout(() => {
+          if (!streamingRef.current) return;
+          setCurrentTool('正在搜索知识库');
+          setToolDone(true);
+          setTimeout(() => {
+            if (!streamingRef.current) return;
+            setShowTools(false);
+            setShowConfidence(true);
+            setConfidenceLevel('high');
+
+            // Phase 2: stream text
+            let idx = 0;
+            const interval = setInterval(() => {
+              if (!streamingRef.current) { clearInterval(interval); return; }
+              if (idx < response.length) {
+                setStreamContent(response.slice(0, idx + 1));
+                idx++;
+              } else {
+                clearInterval(interval);
+                setMessages(prev => [...prev, { role: 'agent', content: response, time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) }]);
+                setStreaming(false);
+                setStreamContent('');
+                setShowConfidence(false);
+                streamingRef.current = false;
+              }
+            }, 15);
+          }, 600);
+        }, 1000);
+      }, []);
+
+      const handleSend = () => {
+        if (!input.trim() || streaming) return;
+        setMessages(prev => [...prev, { role: 'user', content: input, time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) }]);
+        const q = input;
+        setInput('');
+        const response = pData.mockResponses[activeConv.id === 'c2' ? 1 : 0];
+        startMockStream(response);
+      };
+
+      const handleKeyDown = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+      };
+
+      const currentAgent = pData.agents.find(a => a.id === activeConv.agentId);
+
+      return React.createElement('div', null, [
+        React.createElement('div', { className: 'pPage-header', key: 'h' }, [
+          React.createElement('h1', { className: 'pPage-title' }, '对话'),
+          React.createElement('p', { className: 'pPage-subtitle' }, '与数字专员实时对话'),
+        ]),
+        React.createElement('div', { className: 'pChat-layout', key: 'chat' }, [
+          /* Sidebar */
+          React.createElement('div', { className: 'pChat-sidebar', key: 'sidebar' }, [
+            React.createElement('div', { className: 'pChat-sidebarHeader' }, [
+              React.createElement('span', null, '对话历史'),
+              React.createElement(PBtn, { variant: 'ghost', size: 'sm', onClick: () => alert('新建对话') }, '+ 新建'),
+            ]),
+            React.createElement('div', { className: 'pChat-conversations' },
+              pData.conversations.map(c =>
+                React.createElement('div', {
+                  className: `pChat-convItem ${activeConv?.id === c.id ? 'active' : ''}`,
+                  key: c.id,
+                  onClick: () => setActiveConv(c),
+                }, [
+                  React.createElement('div', { className: 'pChat-convName' }, [
+                    c.unread > 0 ? React.createElement('span', { className: 'pChat-convBadge' }) : null,
+                    c.title,
+                  ]),
+                  React.createElement('div', { className: 'pChat-convPreview' }, c.preview),
+                  React.createElement('div', { className: 'pChat-convTime' }, c.time),
+                ])
+              )
+            ),
+          ]),
+          /* Main Chat Area */
+          React.createElement('div', { className: 'pChat-main', key: 'main' }, [
+            /* Chat Header */
+            React.createElement('div', { className: 'pChat-header' }, [
+              React.createElement('div', { className: 'pChat-headerLeft' }, [
+                React.createElement('div', { className: 'pChat-headerAgentIcon' }, 'AI'),
+                React.createElement('div', { className: 'pChat-headerAgentInfo' }, [
+                  React.createElement('div', { className: 'pChat-headerAgentName' }, currentAgent ? currentAgent.name : '客户支持专员'),
+                  React.createElement('div', { className: 'pChat-headerAgentMeta' }, [
+                    React.createElement('span', { className: 'pChat-headerAgentStatus' }, [
+                      React.createElement(PStatusDot, { status: currentAgent ? currentAgent.status : 'online' }),
+                      React.createElement('span', null, statusLabels[currentAgent ? currentAgent.status : 'online']),
+                    ]),
+                    React.createElement('span', null, '\u00B7'),
+                    React.createElement('span', { style: { fontFamily: "'JetBrains Mono', monospace" } }, currentAgent ? currentAgent.model : 'claude-sonnet-4-5'),
+                  ]),
+                ]),
+              ]),
+              React.createElement('div', { className: 'pChat-headerActions' }, [
+                React.createElement(PBtn, { variant: 'ghost', size: 'sm', onClick: () => alert('清空对话') }, '清空'),
+                React.createElement(PBtn, { variant: 'ghost', size: 'sm', onClick: () => alert('导出对话') }, '导出'),
+                React.createElement('button', {
+                  style: { background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: '#94A3B8', padding: '4px 8px', fontFamily: 'inherit' },
+                  onClick: () => alert('更多操作'),
+                  'aria-label': '更多',
+                }, '\u22EF'),
+              ]),
+            ]),
+            /* Messages */
+            React.createElement('div', { className: 'pChat-messages', ref: msgEndRef, role: 'log', 'aria-label': '对话消息', 'aria-live': 'polite' }, [
+              /* Date Divider */
+              React.createElement('div', { className: 'pChat-dateDivider', key: 'date' }, '2026-05-21 对话开始'),
+              /* Messages */
+              messages.map((msg, i) =>
+                React.createElement('div', { className: `pChat-msg ${msg.role}`, key: i }, [
+                  React.createElement('div', { className: `pChat-msgAvatar ${msg.role}` }, msg.role === 'agent' ? 'AI' : 'U'),
+                  React.createElement('div', { className: 'pChat-msgBody' }, [
+                    React.createElement('div', { className: `pChat-msgBubble ${msg.role}` },
+                      React.createElement(PStreamingText, { content: msg.content })
+                    ),
+                    React.createElement('div', { className: 'pChat-msgTime' }, msg.time),
+                    msg.role === 'agent' ? React.createElement(PFeedbackButtons, { key: `fb-${i}` }) : null,
+                  ]),
+                ])
+              ),
+              /* Tool Call Notification */
+              showTools ? React.createElement('div', { key: 'tool', style: { alignSelf: 'flex-start' } },
+                React.createElement(PToolCall, { name: currentTool, status: toolDone ? 'done' : 'running' })
+              ) : null,
+              /* Confidence Banner */
+              showConfidence ? React.createElement(PConfidenceBanner, { level: confidenceLevel, key: 'conf' }) : null,
+              /* Streaming Message */
+              streaming ? React.createElement('div', { className: 'pChat-msg agent', key: 'stream' }, [
+                React.createElement('div', { className: 'pChat-msgAvatar agent' }, 'AI'),
+                React.createElement('div', { className: 'pChat-msgBody' }, [
+                  React.createElement('div', { className: 'pChat-msgBubble agent' }, [
+                    React.createElement(PStreamingText, { content: streamContent, streaming: true }),
+                  ]),
+                  streaming ? React.createElement(PTypingIndicator, { key: 'typing' }) : null,
+                ]),
+              ]) : null,
+            ]),
+            /* Input Area */
+            React.createElement('div', { className: 'pChat-inputArea' }, [
+              React.createElement('div', { className: 'pChat-inputRow' }, [
+                React.createElement('button', { className: 'pChat-inputIcon', title: '附件', 'aria-label': '上传附件' }, '\uD83D\uDCCE'),
+                React.createElement('button', { className: 'pChat-inputIcon', title: 'AI 辅助', 'aria-label': 'AI 辅助输入' }, '\uD83E\uDDE0'),
+                React.createElement('textarea', {
+                  className: 'pChat-inputField',
+                  placeholder: streaming ? 'AI 正在回复...' : '输入消息...',
+                  value: input,
+                  onChange: e => setInput(e.target.value),
+                  onKeyDown: handleKeyDown,
+                  disabled: streaming,
+                  rows: 1,
+                  'aria-label': '消息输入',
+                }),
+                React.createElement(PBtn, { variant: 'primary', onClick: handleSend, disabled: !input.trim() || streaming }, '\u2192'),
+              ]),
+              /* Suggestions */
+              React.createElement('div', { className: 'pChat-suggestions' },
+                pData.suggestions.map(s =>
+                  React.createElement('button', {
+                    className: 'pChat-suggestion',
+                    key: s,
+                    onClick: () => { if (!streaming) { setInput(s); } },
+                    disabled: streaming,
+                  }, s)
+                )
+              ),
+              /* Footer Status */
+              React.createElement('div', { className: 'pChat-footer' }, [
+                React.createElement(PConnectionStatus, { connected: true, connectionId: 'conn_a1x8k' }),
+                React.createElement('span', null, streaming ? 'AI 正在回复...' : '已就绪'),
+              ]),
+            ]),
+          ]),
+        ]),
+      ]);
+    }
+
+    /* ================================================================
+       PAGE: KNOWLEDGE BASE (P05)
+       ================================================================ */
+    function PKnowledgeBase() {
+      const indexed = pData.documents.filter(d => d.status === 'indexed').length;
+      const totalChunks = pData.documents.filter(d => d.status === 'indexed').reduce((s, d) => s + d.chunks, 0);
+      const [retrievalQuery, setRetrievalQuery] = useState('');
+      const [retrievalMode, setRetrievalMode] = useState('hybrid');
+
+      return React.createElement('div', null, [
+        React.createElement('div', { className: 'pPage-header', key: 'h' }, [
+          React.createElement('div', { className: 'pPage-headerRow' }, [
+            React.createElement('div', null, [
+              React.createElement('h1', { className: 'pPage-title' }, '知识库'),
+              React.createElement('p', { className: 'pPage-subtitle' }, '文档管理与 RAG 知识库'),
+            ]),
+            React.createElement(PBtn, { variant: 'primary', onClick: () => alert('新建知识库（Mock）') }, '+ 新建知识库'),
+          ]),
+        ]),
+
+        /* KB Card Grid */
+        React.createElement('div', { className: 'pKb-cardGrid', key: 'grid' },
+          pData.kbList.map(kb =>
+            React.createElement('div', { className: 'pKb-card', key: kb.id, onClick: () => {} }, [
+              React.createElement('div', { className: 'pKb-cardIcon' }, '\uD83D\uDCDA'),
+              React.createElement('div', { className: 'pKb-cardName' }, kb.name),
+              React.createElement('div', { className: 'pKb-cardMeta' }, [
+                React.createElement('div', null, `文档: ${kb.docs}`),
+                React.createElement('div', null, `大小: ${kb.size}`),
+              ]),
+              React.createElement('div', { className: `pKb-cardStatus ${kb.status}` },
+                kb.status === 'synced' ? '\u2713 同步完成' : kb.status === 'indexing' ? '\u27F3 索引中...' : kb.status === 'pending' ? '\u25CB 未索引' : '\u2717 索引失败'
+              ),
+              React.createElement('div', { style: { marginTop: 8, display: 'flex', gap: 8 } }, [
+                React.createElement(PBtn, { variant: 'ghost', size: 'sm', onClick: e => { e.stopPropagation(); alert('管理知识库'); } }, '管理'),
+              ]),
+            ])
+          ),
+          /* Add Card */
+          React.createElement('div', { className: 'pKb-card pKb-addCard', key: 'add', onClick: () => alert('新建知识库') }, [
+            React.createElement('div', { className: 'pKb-addCardIcon' }, '+'),
+            React.createElement('div', { className: 'pKb-addCardText' }, '新建知识库'),
+          ])
+        ),
+
+        /* Upload Zone */
+        React.createElement('div', { className: 'pKb-uploadZone', key: 'upload', onClick: () => alert('文件上传（Mock）'), role: 'button', tabIndex: 0, 'aria-label': '上传文档' }, [
+          React.createElement('div', { className: 'pKb-uploadIcon' }, '\u2B06'),
+          React.createElement('div', { className: 'pKb-uploadText' }, '点击或拖拽文件上传'),
+          React.createElement('div', { className: 'pKb-uploadHint' }, '支持 PDF、DOCX、TXT、Markdown 格式'),
+        ]),
+
+        /* Document Table */
+        React.createElement(PCard, { title: '文档列表', bodyStyle: { padding: 0 }, key: 'docs' },
+          React.createElement('table', { className: 'pTable' }, [
+            React.createElement('thead', { key: 'th' },
+              React.createElement('tr', null, [
+                React.createElement('th', null, '文件名'),
+                React.createElement('th', null, '类型'),
+                React.createElement('th', null, '大小'),
+                React.createElement('th', null, '状态'),
+                React.createElement('th', null, '片段数'),
+                React.createElement('th', null, '上传日期'),
+              ])
+            ),
+            React.createElement('tbody', { key: 'tb' },
+              pData.documents.map(d =>
+                React.createElement('tr', { key: d.id }, [
+                  React.createElement('td', { style: { fontWeight: 500 } }, d.name),
+                  React.createElement('td', { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: '#64748B' } }, d.type),
+                  React.createElement('td', null, d.size),
+                  React.createElement('td', null,
+                    React.createElement('span', { className: `pDocStatus-${d.status}` },
+                      d.status === 'indexed' ? '\u2713 已索引' : d.status === 'indexing' ? '\u27F3 索引中...' : d.status === 'pending' ? '\u25CB 待处理' : '\u2717 失败'
+                    )
+                  ),
+                  React.createElement('td', null, d.chunks || '-'),
+                  React.createElement('td', { style: { color: '#64748B', fontSize: 12 } }, d.date),
+                ])
+              )
+            ),
+          ])
+        ),
+
+        /* Retrieval Test Panel */
+        React.createElement('div', { className: 'pRetrievalPanel', key: 'retrieval' },
+          React.createElement(PCard, { title: '检索测试', key: 'rt' },
+            React.createElement('div', null, [
+              React.createElement('div', { style: { display: 'flex', gap: 8 } }, [
+                React.createElement('input', {
+                  className: 'pForm-input',
+                  placeholder: '输入测试查询...',
+                  value: retrievalQuery,
+                  onChange: e => setRetrievalQuery(e.target.value),
+                  style: { flex: 1 },
+                }),
+                React.createElement(PBtn, { variant: 'primary', onClick: () => alert(`检索: "${retrievalQuery}" (Mode: ${retrievalMode})`) }, '检索'),
+              ]),
+              React.createElement('div', { className: 'pRetrievalMode' }, [
+                React.createElement('label', null, [
+                  React.createElement('input', { type: 'radio', name: 'mode', checked: retrievalMode === 'hybrid', onChange: () => setRetrievalMode('hybrid') }),
+                  React.createElement('span', null, '混合检索 (Chroma + BM25)'),
+                ]),
+                React.createElement('label', null, [
+                  React.createElement('input', { type: 'radio', name: 'mode', checked: retrievalMode === 'vector', onChange: () => setRetrievalMode('vector') }),
+                  React.createElement('span', null, '仅向量'),
+                ]),
+                React.createElement('label', null, [
+                  React.createElement('input', { type: 'radio', name: 'mode', checked: retrievalMode === 'keyword', onChange: () => setRetrievalMode('keyword') }),
+                  React.createElement('span', null, '仅关键词'),
+                ]),
+              ]),
+            ])
+          )
+        ),
+      ]);
+    }
+
+    /* ================================================================
+       PAGE: SETTINGS (P06)
+       ================================================================ */
+    function PSettings() {
+      const [apiKey, setApiKey] = useState('sk-••••••••••••••••');
+      const [showKey, setShowKey] = useState(false);
+      const [activeTab, setActiveTab] = useState('general');
+
+      const navItems = [
+        { id: 'general', label: '通用设置' },
+        { id: 'model', label: '模型配置' },
+        { id: 'channel', label: '通道配置' },
+        { id: 'apikey', label: 'API 密钥' },
+      ];
+
+      const renderContent = () => {
+        switch (activeTab) {
+          case 'general':
+            return React.createElement('div', null, [
+              React.createElement('div', { className: 'pSettings-section' }, [
+                React.createElement('div', { className: 'pSettings-sectionTitle' }, '通用设置'),
+                React.createElement(PCard, null,
+                  React.createElement('div', null, [
+                    React.createElement('div', { className: 'pForm-group' }, [
+                      React.createElement('label', { className: 'pForm-label' }, '平台名称'),
+                      React.createElement('input', { className: 'pForm-input', defaultValue: 'Multi-Agent Platform', style: { maxWidth: 400 } }),
+                    ]),
+                    React.createElement('div', { className: 'pForm-group' }, [
+                      React.createElement('label', { className: 'pForm-label' }, '语言'),
+                      React.createElement('select', { className: 'pForm-select', defaultValue: 'zh-CN', style: { maxWidth: 200 } },
+                        [React.createElement('option', { key: 'zh', value: 'zh-CN' }, '简体中文'),
+                         React.createElement('option', { key: 'en', value: 'en' }, 'English')]
+                      ),
+                    ]),
+                  ])
+                ),
+              ]),
+              React.createElement('div', { className: 'pSettings-section' }, [
+                React.createElement('div', { className: 'pSettings-sectionTitle' }, '通知设置'),
+                React.createElement(PCard, null,
+                  React.createElement('div', null, [
+                    React.createElement('div', { className: 'pSettings-row' }, [
+                      React.createElement('div', null, [
+                        React.createElement('div', { className: 'pSettings-rowLabel' }, '邮件通知'),
+                        React.createElement('div', { className: 'pSettings-rowDesc' }, 'Agent 异常时发送邮件通知'),
+                      ]),
+                      React.createElement(PToggle, { on: true }),
+                    ]),
+                    React.createElement('div', { className: 'pSettings-row' }, [
+                      React.createElement('div', null, [
+                        React.createElement('div', { className: 'pSettings-rowLabel' }, '错误告警'),
+                        React.createElement('div', { className: 'pSettings-rowDesc' }, 'Pipeline 执行错误实时告警'),
+                      ]),
+                      React.createElement(PToggle, { on: true }),
+                    ]),
+                    React.createElement('div', { className: 'pSettings-row', style: { borderBottom: 'none', paddingBottom: 0 } }, [
+                      React.createElement('div', null, [
+                        React.createElement('div', { className: 'pSettings-rowLabel' }, 'SSE 断线重连'),
+                        React.createElement('div', { className: 'pSettings-rowDesc' }, '自动重连并恢复会话上下文'),
+                      ]),
+                      React.createElement(PToggle, { on: true }),
+                    ]),
+                  ])
+                ),
+              ]),
+            ]);
+          case 'model':
+            return React.createElement('div', null, [
+              React.createElement('div', { className: 'pSettings-sectionTitle' }, '模型配置'),
+              React.createElement(PCard, null,
+                React.createElement('div', null, [
+                  ['GPT-4o', 'Claude Sonnet 4.5', 'Qwen 2.5'].map((name, i) =>
+                    React.createElement('div', { className: 'pModelConfigRow', key: name }, [
+                      React.createElement('div', { className: 'pModelConfig-info' }, [
+                        React.createElement('div', { className: 'pModelConfig-name' }, name),
+                        React.createElement('div', { className: 'pModelConfig-detail' },
+                          i === 0 ? 'OpenAI · api.openai.com' : i === 1 ? 'Anthropic · api.anthropic.com' : 'Ollama · localhost:11434'
+                        ),
+                      ]),
+                      React.createElement('div', { style: { display: 'flex', gap: 8 } }, [
+                        React.createElement(PBtn, { variant: 'ghost', size: 'sm', onClick: () => alert(`测试连接: ${name}`) }, '测试'),
+                        React.createElement(PBtn, { variant: 'ghost', size: 'sm', onClick: () => alert(`编辑: ${name}`) }, '编辑'),
+                      ]),
+                    ])
+                  ),
+                  React.createElement('div', { style: { marginTop: 16 } },
+                    React.createElement(PBtn, { variant: 'ghost', size: 'sm', onClick: () => alert('添加模型配置') }, '+ 添加模型配置')
+                  ),
+                ])
+              ),
+            ]);
+          case 'channel':
+            return React.createElement('div', null, [
+              React.createElement('div', { className: 'pSettings-sectionTitle' }, '通道配置'),
+              React.createElement(PCard, null,
+                React.createElement('div', null, [
+                  ['Web UI', '飞书 Bot', '钉钉 Bot', '企微 Bot', 'Slack App', 'Telegram Bot'].map(ch =>
+                    React.createElement('div', { className: 'pSettings-row', key: ch }, [
+                      React.createElement('div', null, [
+                        React.createElement('div', { className: 'pSettings-rowLabel' }, ch),
+                        React.createElement('div', { className: 'pSettings-rowDesc' }, ch === 'Web UI' ? '内置 Web 界面' : `通过 ${ch} 接入`),
+                      ]),
+                      React.createElement(PToggle, { on: ch === 'Web UI' || ch === '飞书 Bot' }),
+                    ])
+                  ),
+                ])
+              ),
+            ]);
+          case 'apikey':
+            return React.createElement('div', null, [
+              React.createElement('div', { className: 'pSettings-sectionTitle' }, 'API 密钥'),
+              React.createElement(PCard, null,
+                React.createElement('div', null, [
+                  React.createElement('div', { className: 'pForm-group' }, [
+                    React.createElement('label', { className: 'pForm-label' }, '平台 API Key'),
+                    React.createElement('div', { className: 'pForm-hint' }, '用于外部系统接入平台 API'),
+                    React.createElement('div', { style: { display: 'flex', gap: 8 } }, [
+                      React.createElement('input', {
+                        className: 'pForm-input',
+                        value: apiKey,
+                        onChange: e => setApiKey(e.target.value),
+                        type: showKey ? 'text' : 'password',
+                        style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 12, flex: 1, maxWidth: 400 },
+                      }),
+                      React.createElement(PBtn, { variant: 'ghost', size: 'sm', onClick: () => setShowKey(!showKey) }, showKey ? '隐藏' : '显示'),
+                      React.createElement(PBtn, { variant: 'accent', size: 'sm', onClick: () => alert('新密钥已生成（Mock）') }, '重新生成'),
+                    ]),
+                  ]),
+                  React.createElement('div', { className: 'pForm-group', style: { marginBottom: 0 } }, [
+                    React.createElement('label', { className: 'pForm-label' }, 'LLM API Key'),
+                    React.createElement('div', { className: 'pForm-hint' }, '已使用加密存储'),
+                    React.createElement('input', { className: 'pForm-input', type: 'password', value: '••••••••••••••••••••••••', readOnly: true, style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 12, maxWidth: 400 } }),
+                  ]),
+                ])
+              ),
+              React.createElement('div', { style: { marginTop: 16 } },
+                React.createElement(PCard, { title: '关于' },
+                  React.createElement('div', { style: { fontSize: 13, lineHeight: 1.8, color: '#64748B' } }, [
+                    React.createElement('div', null, ['平台版本: ', React.createElement('span', { style: { color: '#1E293B', fontWeight: 600 } }, 'v2.0.0-beta')]),
+                    React.createElement('div', null, ['Pipeline: ', React.createElement('span', { style: { color: '#1E293B', fontWeight: 600 } }, '3-Phase 线性调度器')]),
+                    React.createElement('div', null, ['RAG 引擎: ', React.createElement('span', { style: { color: '#1E293B', fontWeight: 600 } }, 'Chroma + BM25/FTS5 混合检索 (RRF k=60)')]),
+                    React.createElement('div', null, ['协议: ', React.createElement('span', { style: { color: '#1E293B', fontWeight: 600 } }, 'SSE v2 (event_id + last_event_id)')]),
+                  ])
+                )
+              ),
+            ]);
+        }
+      };
+
+      return React.createElement('div', null, [
+        React.createElement('div', { className: 'pPage-header', key: 'h' }, [
+          React.createElement('h1', { className: 'pPage-title' }, '系统设置'),
+          React.createElement('p', { className: 'pPage-subtitle' }, '平台配置与安全管理'),
+        ]),
+        React.createElement('div', { className: 'pSettings-layout', key: 'layout' }, [
+          /* Nav */
+          React.createElement('div', { className: 'pSettings-nav', key: 'nav' },
+            navItems.map(item =>
+              React.createElement('button', {
+                className: `pSettings-navItem ${activeTab === item.id ? 'active' : ''}`,
+                key: item.id,
+                onClick: () => setActiveTab(item.id),
+              }, item.label)
+            )
+          ),
+          /* Content */
+          React.createElement('div', { className: 'pSettings-content', key: 'content' }, renderContent()),
+        ]),
+      ]);
+    }
+
+    Object.assign(window, { PDashboard, PAgentList, PAgentForm, PChat, PKnowledgeBase, PSettings });
+  </script>
+
+  <!-- ==================== BROWSER WINDOW ==================== -->
+  <script type="text/babel">
+    function PBrowserWindow({ title, url, width, height, children }) {
+      return React.createElement('div', { className: 'bw-wrapper' },
+        React.createElement('div', { className: 'bw-window' },
+          React.createElement('div', { className: 'bw-chrome' },
+            React.createElement('div', { className: 'bw-tabRow' },
+              React.createElement('div', { className: 'bw-traffic' },
+                React.createElement('div', { className: 'bw-light', style: { background: '#ff5f57' } }),
+                React.createElement('div', { className: 'bw-light', style: { background: '#febc2e' } }),
+                React.createElement('div', { className: 'bw-light', style: { background: '#28c840' } }),
+              ),
+              React.createElement('div', { className: 'bw-tab' },
+                React.createElement('div', { className: 'bw-favicon' }),
+                React.createElement('span', null, title),
+              ),
+            ),
+          ),
+          React.createElement('div', { className: 'bw-navBar' },
+            React.createElement('div', { style: { display: 'flex', gap: 4 } },
+              ['\u2190', '\u2192', '\u21BB'].map((sym, i) =>
+                React.createElement('button', { className: 'bw-navBtn', key: i }, sym)
+              ),
+            ),
+            React.createElement('div', { className: 'bw-url' },
+              React.createElement('span', { style: { color: '#5f6368', fontSize: 14, fontWeight: 500 } }, '\uD83D\uDD12'),
+              React.createElement('span', null, url),
+            ),
+          ),
+          React.createElement('div', { className: 'bw-content', style: { width: width || 1200, height: height || 750 } },
+            children
+          ),
+        )
+      );
+    }
+    Object.assign(window, { PBrowserWindow });
+  </script>
+
+  <!-- ==================== APP ==================== -->
+  <script type="text/babel">
+    function App() {
+      const [page, setPage] = useState('dashboard');
+      const [selectedAgent, setSelectedAgent] = useState(null);
+
+      const navigate = (p) => setPage(p);
+      const selectAgent = (a) => setSelectedAgent(a);
+
+      const renderPage = () => {
+        switch (page) {
+          case 'dashboard': return React.createElement(PDashboard, { onNavigate: navigate });
+          case 'agents': return React.createElement(PAgentList, { onNavigate: navigate, onSelectAgent: selectAgent });
+          case 'agents/new': return React.createElement(PAgentForm, { onBack: () => navigate('agents') });
+          case 'agents/edit': return React.createElement(PAgentForm, { agent: selectedAgent, onBack: () => navigate('agents') });
+          case 'chat': return React.createElement(PChat, null);
+          case 'knowledge': return React.createElement(PKnowledgeBase, null);
+          case 'settings': return React.createElement(PSettings, null);
+          default: return React.createElement(PDashboard, { onNavigate: navigate });
+        }
+      };
+
+      const navItems = [
+        { id: 'dashboard', icon: '\u25A3', label: '仪表盘' },
+        { id: 'agents', icon: '\u25CB', label: '数字专员' },
+        { id: 'chat', icon: '\uD83D\uDCAC', label: '对话', badge: '5' },
+        { id: 'knowledge', icon: '\uD83D\uDCC1', label: '知识库' },
+        { id: 'settings', icon: '\u2699', label: '设置' },
+      ];
+
+      return React.createElement(PBrowserWindow, { title: 'Multi-Agent Platform', url: 'https://platform.example.com', height: 750 },
+        React.createElement('div', { className: 'pApp-shell' }, [
+          /* Sidebar */
+          React.createElement('div', { className: 'pApp-sidebar', key: 'sidebar' }, [
+            React.createElement('div', { className: 'pApp-logo' }, [
+              React.createElement('div', { className: 'pApp-logoIcon' }, 'M'),
+              React.createElement('div', null, [
+                React.createElement('div', { className: 'pApp-logoText' }, 'Multi-Agent'),
+                React.createElement('div', { className: 'pApp-logoSub' }, 'PLATFORM'),
+              ]),
+            ]),
+            React.createElement('div', { className: 'pApp-navSectionLabel' }, '导航'),
+            React.createElement('nav', { className: 'pApp-nav', 'aria-label': '主导航' },
+              navItems.map(item =>
+                React.createElement('button', {
+                  key: item.id,
+                  className: `pApp-navItem ${(page === item.id || (item.id === 'agents' && (page === 'agents/new' || page === 'agents/edit'))) ? 'active' : ''}`,
+                  onClick: () => navigate(item.id),
+                  'aria-current': page === item.id ? 'page' : undefined,
+                }, [
+                  React.createElement('span', { className: 'pApp-navIcon' }, item.icon),
+                  React.createElement('span', null, item.label),
+                  item.badge ? React.createElement('span', { className: 'pApp-navBadge' }, item.badge) : null,
+                ])
+              )
+            ),
+            /* Sidebar Footer: AI Platform Status */
+            React.createElement('div', { className: 'pApp-sidebarFooter' },
+              React.createElement('div', { className: 'pApp-aiStatus' }, [
+                React.createElement('div', { className: 'pApp-aiStatusDot' }),
+                React.createElement('div', null, [
+                  React.createElement('div', { className: 'pApp-aiStatusLabel' }, 'AI Agent Platform'),
+                  React.createElement('div', { className: 'pApp-aiStatusSub' }, '系统运行正常'),
+                ]),
+              ])
+            ),
+          ]),
+          /* Main Content */
+          React.createElement('main', { className: 'pApp-main', key: 'main' }, renderPage()),
+        ])
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>

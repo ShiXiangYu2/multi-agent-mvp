@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>企服服务协同 AI SaaS - Manager Demo Cover</title>
+  <style>
+    :root {
+      --blue: #2563eb;
+      --orange: #f97316;
+      --green: #10b981;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #dbe3ef;
+      --soft: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 100vw;
+      height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 56px;
+      padding: 92px 112px;
+      position: relative;
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.92), rgba(255,255,255,0.62)),
+        repeating-linear-gradient(90deg, transparent 0, transparent 95px, rgba(37,99,235,0.06) 96px);
+      pointer-events: none;
+    }
+    .copy, .panel { position: relative; z-index: 1; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--blue);
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 34px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 5px rgba(16,185,129,0.14);
+    }
+    h1 {
+      margin: 0;
+      font-size: 74px;
+      line-height: 1.05;
+      letter-spacing: 0;
+      max-width: 850px;
+    }
+    .lead {
+      margin: 30px 0 0;
+      max-width: 780px;
+      color: #334155;
+      font-size: 30px;
+      line-height: 1.55;
+    }
+    .outcomes {
+      display: flex;
+      gap: 14px;
+      margin-top: 42px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 12px 18px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid var(--line);
+      font-size: 21px;
+      font-weight: 700;
+    }
+    .pill.orange { color: var(--orange); }
+    .pill.blue { color: var(--blue); }
+    .pill.green { color: var(--green); }
+    .panel {
+      align-self: center;
+      display: grid;
+      gap: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.9);
+      border-radius: 8px;
+      padding: 28px;
+      box-shadow: 0 26px 70px rgba(15,23,42,0.13);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 56px 1fr auto;
+      align-items: center;
+      gap: 18px;
+      min-height: 82px;
+      padding: 16px;
+      border: 1px solid #e5eaf3;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      position: relative;
+    }
+    .icon::after {
+      content: "";
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 15px;
+      height: 6px;
+      background: var(--blue);
+      box-shadow: 0 12px 0 var(--blue), 0 24px 0 var(--blue);
+      border-radius: 4px;
+    }
+    .row strong { display: block; font-size: 24px; margin-bottom: 4px; }
+    .row span { display: block; color: var(--muted); font-size: 18px; }
+    .tag {
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 18px;
+      font-weight: 800;
+      background: #ecfdf5;
+      color: #047857;
+      white-space: nowrap;
+    }
+    .tag.warn { background: #fff7ed; color: #c2410c; }
+    .tag.blue { background: #eff6ff; color: #1d4ed8; }
+    .watermark {
+      position: absolute;
+      right: 38px;
+      bottom: 24px;
+      z-index: 2;
+      color: rgba(100,116,139,0.5);
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <section class="copy">
+      <div class="eyebrow"><span class="dot"></span>经理演示版 · v2.2 产品方向</div>
+      <h1>中小微企业服务协同 AI SaaS</h1>
+      <p class="lead">把公司现有的工商注册、代理记账、资质许可、知识产权、变更注销服务，沉淀成可交付、可审计、可商业化的 AI 运营工作台。</p>
+      <div class="outcomes">
+        <span class="pill blue">内部降本增效</span>
+        <span class="pill orange">客户增值服务</span>
+        <span class="pill green">伙伴半白标商业化</span>
+      </div>
+    </section>
+    <aside class="panel">
+      <div class="row"><div class="icon"></div><div><strong>客户企业档案</strong><span>企业、联系人、证照、账套、服务记录统一沉淀</span></div><span class="tag blue">基础</span></div>
+      <div class="row"><div class="icon"></div><div><strong>服务工单中心</strong><span>工商、代账、许可证、IP、变更注销统一编排</span></div><span class="tag">闭环</span></div>
+      <div class="row"><div class="icon"></div><div><strong>AI 材料预审</strong><span>缺失、过期、格式异常先由 AI 提醒，再人工确认</span></div><span class="tag warn">提效</span></div>
+      <div class="row"><div class="icon"></div><div><strong>客户门户与报告</strong><span>客户自助看进度、补材料、看月报和交付证明</span></div><span class="tag">变现</span></div>
+    </aside>
+    <div class="watermark">Created by Pugongying-Design</div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,50 @@
+# Operating system
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+.uv-cache/
+*.egg-info/
+
+# Node / frontend
+node_modules/
+dist/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local runtime data
+data/
+logs/
+*.log
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+secrets/
+credentials/
+
+# Test and build reports
+coverage/
+playwright-report/
+test-results/
+screenshots/
+
+# Vendored dependencies
+.hermes/
+.AstrBot-master/
+.teamclaw-main/
+.agents/
+.claude/

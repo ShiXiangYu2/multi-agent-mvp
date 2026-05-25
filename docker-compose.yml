@@ -1,0 +1,29 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: mvp-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - PLATFORM_DATABASE_URL=sqlite+aiosqlite:///./data/platform.db
+      - PLATFORM_CORS_ORIGINS=["http://localhost:5173","http://localhost:8080"]
+      - PLATFORM_ENVIRONMENT=production
+    volumes:
+      - backend-data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: mvp-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  backend-data:

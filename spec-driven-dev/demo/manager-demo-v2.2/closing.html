@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>企服服务协同 AI SaaS - Manager Demo Closing</title>
+  <style>
+    :root {
+      --blue: #2563eb;
+      --orange: #f97316;
+      --green: #10b981;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #dbe3ef;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 100vw;
+      height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      padding: 96px 126px;
+      display: grid;
+      gap: 48px;
+      align-content: center;
+      background:
+        linear-gradient(180deg, rgba(248,250,252,0.85), rgba(255,255,255,1)),
+        repeating-linear-gradient(0deg, transparent 0, transparent 78px, rgba(37,99,235,0.05) 79px);
+    }
+    h1 {
+      margin: 0;
+      font-size: 68px;
+      line-height: 1.1;
+      letter-spacing: 0;
+      max-width: 1220px;
+    }
+    .lead {
+      margin: 0;
+      color: #334155;
+      font-size: 29px;
+      line-height: 1.55;
+      max-width: 1260px;
+    }
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      min-height: 190px;
+      padding: 26px;
+      box-shadow: 0 16px 38px rgba(15,23,42,0.08);
+    }
+    .num {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      margin-bottom: 22px;
+      background: #eff6ff;
+      color: var(--blue);
+      font-weight: 900;
+      font-size: 20px;
+    }
+    .step:nth-child(2) .num { background: #fff7ed; color: var(--orange); }
+    .step:nth-child(3) .num { background: #ecfdf5; color: var(--green); }
+    .step:nth-child(4) .num { background: #f8fafc; color: var(--ink); }
+    .step strong { display: block; font-size: 27px; margin-bottom: 12px; }
+    .step span { display: block; color: var(--muted); font-size: 20px; line-height: 1.45; }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--line);
+      padding-top: 24px;
+      color: var(--muted);
+      font-size: 20px;
+    }
+    .footer strong { color: var(--blue); }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <h1>建议先做内部交付闭环，再开放客户门户和伙伴商业化。</h1>
+    <p class="lead">第一版不追求“全自动财税”或“通用 Agent 平台”，而是把真实业务中的客户、工单、材料、知识、报告和提醒跑通，形成公司自己的企服 AI 操作系统。</p>
+    <section class="timeline">
+      <div class="step"><div class="num">1</div><strong>客户与服务目录</strong><span>先把企业档案、联系人、服务类型和套餐标准化。</span></div>
+      <div class="step"><div class="num">2</div><strong>服务工单闭环</strong><span>把工商、代账、资质、IP、变更注销统一进度管理。</span></div>
+      <div class="step"><div class="num">3</div><strong>材料预审与知识助手</strong><span>AI 负责提效，人工负责最终确认和高风险判断。</span></div>
+      <div class="step"><div class="num">4</div><strong>客户门户与伙伴版</strong><span>客户自助看进度，伙伴可使用半白标工作台。</span></div>
+    </section>
+    <div class="footer"><span>v2.2 Manager Demo</span><strong>中小微企业服务协同 AI SaaS</strong></div>
+  </main>
+</body>
+</html>

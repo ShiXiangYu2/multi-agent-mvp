@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>企服服务协同 AI SaaS - v2.2 Prototype</title>
+  <style>
+    /*
+      Design decision log
+      Philosophy: information architecture + restrained operational dashboard.
+      Why: target users repeatedly scan clients, service orders, materials, reports, and reminders.
+      Tradeoff: no marketing hero, no decorative gradients, no generic agent-builder framing.
+      Quality gates: no purple gradient; cards radius <= 8px; stable table rows; AI suggestions clearly labeled; human confirmation visible.
+    */
+    :root {
+      --blue: #2563eb;
+      --blue-700: #1d4ed8;
+      --orange: #f97316;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #dc2626;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --soft: #f8fafc;
+      --panel: #ffffff;
+      --sidebar: #111827;
+      --sidebar-2: #1f2937;
+      --radius: 8px;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: #eef2f7;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      background: #eef2f7;
+    }
+
+    .sidebar {
+      background: var(--sidebar);
+      color: #f8fafc;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .brand {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 8px;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--blue);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: white;
+    }
+
+    .brand strong { display: block; font-size: 15px; }
+    .brand span { color: #cbd5e1; font-size: 12px; }
+
+    .nav { display: grid; gap: 4px; }
+    .nav button {
+      border: 0;
+      width: 100%;
+      min-height: 40px;
+      background: transparent;
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 0 10px;
+      display: grid;
+      grid-template-columns: 22px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .nav button:hover,
+    .nav button.active {
+      background: var(--sidebar-2);
+      color: #ffffff;
+    }
+
+    .nav .nav-icon {
+      width: 18px;
+      height: 18px;
+      border: 1.5px solid currentColor;
+      border-radius: 5px;
+      position: relative;
+    }
+
+    .nav .count {
+      min-width: 22px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      display: grid;
+      gap: 8px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      min-height: 64px;
+      padding: 12px 24px;
+      background: rgba(255, 255, 255, 0.88);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(10px);
+    }
+
+    .search {
+      flex: 1;
+      max-width: 560px;
+      position: relative;
+    }
+
+    .search input {
+      width: 100%;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 14px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .top-actions {
+      margin-left: auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 0 12px;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .btn.primary {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+
+    .content {
+      padding: 22px 24px 28px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .view { display: none; }
+    .view.active { display: grid; gap: 18px; }
+
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    h1 {
+      font-size: 24px;
+      line-height: 1.2;
+      margin: 0 0 6px;
+      letter-spacing: 0;
+    }
+
+    .subtle { color: var(--muted); font-size: 13px; margin: 0; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      min-height: 118px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .metric-value {
+      font-size: 30px;
+      line-height: 1;
+      font-weight: 800;
+    }
+
+    .delta { font-size: 12px; color: var(--green); }
+    .delta.warn { color: var(--amber); }
+    .delta.bad { color: var(--red); }
+
+    .band {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .band-head {
+      min-height: 52px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      gap: 12px;
+    }
+
+    .band-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .band-body { padding: 16px; }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(360px, 0.8fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .ops-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .queue-item {
+      min-height: 128px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+      display: grid;
+      gap: 10px;
+    }
+
+    .item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tag {
+      min-height: 24px;
+      border-radius: 8px;
+      padding: 3px 8px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .tag.blue { background: #dbeafe; color: #1e40af; }
+    .tag.green { background: #d1fae5; color: #065f46; }
+    .tag.orange { background: #ffedd5; color: #9a3412; }
+    .tag.red { background: #fee2e2; color: #991b1b; }
+    .tag.dark { background: #e5e7eb; color: #111827; }
+
+    .queue-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .progress {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      background: var(--blue);
+      border-radius: 8px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      font-size: 13px;
+    }
+
+    th {
+      height: 44px;
+      text-align: left;
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 800;
+      border-bottom: 1px solid var(--line);
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+
+    td {
+      height: 44px;
+      border-bottom: 1px solid var(--line);
+      padding: 0 12px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    tr:hover td { background: #f8fafc; }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+
+    .step-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: #e2e8f0;
+      border: 2px solid #cbd5e1;
+    }
+
+    .step.done .step-dot { background: var(--green); border-color: var(--green); }
+    .step.active .step-dot { background: var(--blue); border-color: var(--blue); }
+    .step.risk .step-dot { background: var(--amber); border-color: var(--amber); }
+    .step strong { display: block; font-size: 13px; }
+    .step span { color: var(--muted); font-size: 12px; }
+
+    .assistant-box {
+      display: grid;
+      gap: 12px;
+    }
+
+    .message {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .message.ai {
+      border-color: #bfdbfe;
+      background: #eff6ff;
+    }
+
+    .message strong { display: block; margin-bottom: 6px; }
+
+    .sources {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .source {
+      border: 1px solid #bfdbfe;
+      background: #fff;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      color: #1e40af;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .filter-bar select,
+    .filter-bar input {
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 10px;
+      background: #fff;
+    }
+
+    .material-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .doc-list { display: grid; gap: 10px; }
+
+    .doc-item {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+
+    .doc-thumb {
+      width: 42px;
+      height: 54px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background:
+        linear-gradient(#f8fafc 0 0) top 8px left 8px / 24px 3px no-repeat,
+        linear-gradient(#e2e8f0 0 0) top 18px left 8px / 18px 3px no-repeat,
+        linear-gradient(#e2e8f0 0 0) top 28px left 8px / 24px 3px no-repeat,
+        #ffffff;
+    }
+
+    .doc-meta strong { display: block; font-size: 13px; }
+    .doc-meta span { color: var(--muted); font-size: 12px; }
+
+    .review-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .review-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+      display: grid;
+      gap: 8px;
+    }
+
+    .review-item .risk-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .portal-shell {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .portal-top {
+      min-height: 52px;
+      padding: 12px 16px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .portal-body {
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 14px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .chart-row {
+      height: 170px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      align-items: end;
+      gap: 10px;
+      padding-top: 10px;
+    }
+
+    .bar {
+      background: #dbeafe;
+      border-radius: 8px 8px 0 0;
+      min-height: 20px;
+      position: relative;
+    }
+
+    .bar.green { background: #d1fae5; }
+    .bar.orange { background: #ffedd5; }
+    .bar.red { background: #fee2e2; }
+
+    .bar span {
+      position: absolute;
+      bottom: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .empty-note {
+      padding: 26px;
+      text-align: center;
+      color: var(--muted);
+      background: #fff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+    }
+
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dashboard-grid, .split, .material-grid, .portal-body { grid-template-columns: 1fr; }
+      .ops-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topbar { flex-wrap: wrap; padding: 12px; }
+      .content { padding: 14px; }
+      .page-head { display: grid; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .top-actions { width: 100%; margin-left: 0; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">企</div>
+        <div>
+          <strong>企服协同</strong>
+          <span>AI 外部行政 + 财务部</span>
+        </div>
+      </div>
+      <nav class="nav" aria-label="主导航">
+        <button class="active" data-view="dashboard"><span class="nav-icon"></span><span>工作台</span><span class="count">18</span></button>
+        <button data-view="customers"><span class="nav-icon"></span><span>客户企业</span><span class="count">326</span></button>
+        <button data-view="orders"><span class="nav-icon"></span><span>服务工单</span><span class="count">74</span></button>
+        <button data-view="materials"><span class="nav-icon"></span><span>材料预审</span><span class="count">12</span></button>
+        <button data-view="assistant"><span class="nav-icon"></span><span>知识助手</span><span class="count">AI</span></button>
+        <button data-view="portal"><span class="nav-icon"></span><span>客户门户</span><span class="count">6</span></button>
+        <button data-view="reports"><span class="nav-icon"></span><span>报告提醒</span><span class="count">9</span></button>
+      </nav>
+      <div class="sidebar-footer">
+        <strong>南京团队 · 今日交付</strong>
+        <span>工商 9 单 · 代账 41 户 · 资质 3 单</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="search">
+          <input value="南京睿启科技 工商注册 材料预审" aria-label="搜索客户、工单、材料" />
+        </div>
+        <div class="top-actions">
+          <button class="btn">筛选</button>
+          <button class="btn primary">新建工单</button>
+          <div class="avatar">周</div>
+        </div>
+      </header>
+
+      <section class="content">
+        <div class="view active" id="dashboard">
+          <div class="page-head">
+            <div>
+              <h1>内部运营工作台</h1>
+              <p class="subtle">2026-05-23 · 南京交付中心 · 优先处理逾期风险和待补材料</p>
+            </div>
+            <div class="filter-bar">
+              <select aria-label="团队">
+                <option>全部团队</option>
+                <option>工商组</option>
+                <option>会计组</option>
+                <option>资质组</option>
+              </select>
+              <button class="btn">导出日报</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="metric">
+              <div class="metric-label"><span>今日待处理</span><span class="delta warn">+6</span></div>
+              <div class="metric-value">38</div>
+              <div class="progress"><span style="width: 68%"></span></div>
+              <p class="subtle">12 项需要客户补材料</p>
+            </div>
+            <div class="metric">
+              <div class="metric-label"><span>逾期风险</span><span class="delta bad">4 高</span></div>
+              <div class="metric-value">9</div>
+              <div class="progress"><span style="width: 42%; background: var(--red)"></span></div>
+              <p class="subtle">工商 3 · 代账 5 · 资质 1</p>
+            </div>
+            <div class="metric">
+              <div class="metric-label"><span>AI 预审队列</span><span class="delta">-18%</span></div>
+              <div class="metric-value">12</div>
+              <div class="progress"><span style="width: 54%; background: var(--green)"></span></div>
+              <p class="subtle">7 项等待人工确认</p>
+            </div>
+            <div class="metric">
+              <div class="metric-label"><span>续费机会</span><span class="delta">¥86k</span></div>
+              <div class="metric-value">16</div>
+              <div class="progress"><span style="width: 76%; background: var(--orange)"></span></div>
+              <p class="subtle">下月到期客户 11 户</p>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="band">
+              <div class="band-head">
+                <h2 class="band-title">优先队列</h2>
+                <button class="btn">批量分派</button>
+              </div>
+              <div class="band-body">
+                <div class="ops-grid">
+                  <article class="queue-item">
+                    <div class="item-top"><span class="tag red">高风险</span><span class="subtle">剩 6h</span></div>
+                    <h3 class="queue-title">南京睿启科技 · 工商注册缺地址证明</h3>
+                    <div class="mini-row"><span>负责人：李晨</span><span>节点 3/6</span></div>
+                    <div class="progress"><span style="width: 50%; background: var(--red)"></span></div>
+                  </article>
+                  <article class="queue-item">
+                    <div class="item-top"><span class="tag orange">待确认</span><span class="subtle">今日</span></div>
+                    <h3 class="queue-title">青禾餐饮 · 食品经营许可证材料预审</h3>
+                    <div class="mini-row"><span>负责人：王敏</span><span>缺 2 项</span></div>
+                    <div class="progress"><span style="width: 64%; background: var(--orange)"></span></div>
+                  </article>
+                  <article class="queue-item">
+                    <div class="item-top"><span class="tag blue">月报</span><span class="subtle">待发送</span></div>
+                    <h3 class="queue-title">云川贸易 · 4 月代账月报解释</h3>
+                    <div class="mini-row"><span>负责人：赵会计</span><span>AI 初稿</span></div>
+                    <div class="progress"><span style="width: 82%;"></span></div>
+                  </article>
+                </div>
+              </div>
+            </div>
+
+            <aside class="band">
+              <div class="band-head">
+                <h2 class="band-title">AI 建议 · 需人工确认</h2>
+                <span class="tag blue">7 条</span>
+              </div>
+              <div class="band-body assistant-box">
+                <div class="message ai">
+                  <strong>南京睿启科技</strong>
+                  营业执照申请材料中，注册地址证明缺少出租方盖章页。建议客服发送补材料模板，并标记明日 10:00 前跟进。
+                </div>
+                <div class="sources">
+                  <span class="source">工商注册 SOP #12</span>
+                  <span class="source">南京地址材料模板 #4</span>
+                </div>
+                <button class="btn primary">确认并生成沟通稿</button>
+                <button class="btn">驳回建议</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <div class="view" id="customers">
+          <div class="page-head">
+            <div>
+              <h1>客户企业</h1>
+              <p class="subtle">企业档案、联系人、证照、服务记录和历史工单</p>
+            </div>
+            <button class="btn primary">新增企业</button>
+          </div>
+          <div class="band">
+            <div class="band-head">
+              <div class="filter-bar">
+                <input value="科技 / 餐饮 / 贸易" aria-label="企业搜索" />
+                <select><option>全部服务状态</option><option>办理中</option><option>待续费</option></select>
+              </div>
+              <span class="subtle">326 家企业</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>企业</th><th>联系人</th><th>服务</th><th>当前状态</th><th>负责人</th><th>最近动作</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>南京睿启科技有限公司</td><td>陈总</td><td><span class="tag blue">工商注册</span></td><td>待补地址证明</td><td>李晨</td><td>AI 已生成补材料稿</td></tr>
+                  <tr><td>南京青禾餐饮管理有限公司</td><td>林女士</td><td><span class="tag orange">资质许可证</span></td><td>材料预审中</td><td>王敏</td><td>缺少平面图</td></tr>
+                  <tr><td>南京云川贸易有限公司</td><td>周总</td><td><span class="tag green">代理记账</span></td><td>月报待确认</td><td>赵会计</td><td>4 月报告初稿完成</td></tr>
+                  <tr><td>南京启明智能装备有限公司</td><td>钱经理</td><td><span class="tag dark">商标注册</span></td><td>资料收集中</td><td>刘顾问</td><td>商标图样待上传</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="view" id="orders">
+          <div class="page-head">
+            <div>
+              <h1>服务工单中心</h1>
+              <p class="subtle">工商、代账、资质、知识产权、变更注销统一进入工单</p>
+            </div>
+            <button class="btn primary">创建服务工单</button>
+          </div>
+          <div class="split">
+            <div class="band">
+              <div class="band-head">
+                <h2 class="band-title">工单列表</h2>
+                <div class="filter-bar">
+                  <select><option>全部类型</option><option>工商注册</option><option>代理记账</option></select>
+                  <select><option>办理中</option><option>待补材料</option><option>待确认</option></select>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>工单</th><th>类型</th><th>状态</th><th>负责人</th><th>截止</th><th>材料</th></tr></thead>
+                  <tbody>
+                    <tr><td>SO-20260523-018</td><td>工商注册</td><td><span class="tag red">待补材料</span></td><td>李晨</td><td>今日 18:00</td><td>缺 1/8</td></tr>
+                    <tr><td>SO-20260523-012</td><td>代理记账</td><td><span class="tag blue">月报确认</span></td><td>赵会计</td><td>明日</td><td>齐全</td></tr>
+                    <tr><td>SO-20260522-041</td><td>许可证</td><td><span class="tag orange">预审中</span></td><td>王敏</td><td>2 天后</td><td>缺 2/11</td></tr>
+                    <tr><td>SO-20260520-006</td><td>商标注册</td><td><span class="tag dark">收集中</span></td><td>刘顾问</td><td>5 天后</td><td>缺 3/6</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <aside class="band">
+              <div class="band-head"><h2 class="band-title">SO-20260523-018</h2><span class="tag red">高优先级</span></div>
+              <div class="band-body timeline">
+                <div class="step done"><span class="step-dot"></span><div><strong>客户咨询确认</strong><span>销售已确认注册需求</span></div></div>
+                <div class="step done"><span class="step-dot"></span><div><strong>核名与经营范围</strong><span>名称可用，范围已确认</span></div></div>
+                <div class="step active"><span class="step-dot"></span><div><strong>注册地址材料</strong><span>缺少出租方盖章页</span></div></div>
+                <div class="step risk"><span class="step-dot"></span><div><strong>材料提交前复核</strong><span>等待人工确认</span></div></div>
+                <div class="step"><span class="step-dot"></span><div><strong>执照领取</strong><span>未开始</span></div></div>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <div class="view" id="materials">
+          <div class="page-head">
+            <div>
+              <h1>材料中心与 AI 预审</h1>
+              <p class="subtle">AI 只输出建议，进入下一节点前必须人工确认</p>
+            </div>
+            <button class="btn primary">生成材料清单</button>
+          </div>
+          <div class="material-grid">
+            <div class="band">
+              <div class="band-head"><h2 class="band-title">南京睿启科技 · 工商注册</h2><span class="tag blue">8 项材料</span></div>
+              <div class="band-body doc-list">
+                <div class="doc-item"><div class="doc-thumb"></div><div class="doc-meta"><strong>法人身份证正反面</strong><span>已上传 · 清晰度通过</span></div><span class="tag green">通过</span></div>
+                <div class="doc-item"><div class="doc-thumb"></div><div class="doc-meta"><strong>注册地址租赁合同</strong><span>已上传 · 缺盖章页</span></div><span class="tag red">异常</span></div>
+                <div class="doc-item"><div class="doc-thumb"></div><div class="doc-meta"><strong>公司章程确认页</strong><span>待客户签字</span></div><span class="tag orange">待补</span></div>
+                <div class="doc-item"><div class="doc-thumb"></div><div class="doc-meta"><strong>经营范围确认</strong><span>已确认</span></div><span class="tag green">通过</span></div>
+              </div>
+            </div>
+            <aside class="band">
+              <div class="band-head"><h2 class="band-title">预审结果</h2><span class="tag orange">AI 建议</span></div>
+              <div class="band-body review-grid">
+                <div class="review-item">
+                  <div class="risk-line"><span>注册地址租赁合同</span><span class="tag red">高风险</span></div>
+                  <p class="subtle">缺少出租方盖章页。若直接提交，可能被退回。</p>
+                  <button class="btn primary">确认并生成补材料消息</button>
+                </div>
+                <div class="review-item">
+                  <div class="risk-line"><span>章程确认页</span><span class="tag orange">待客户</span></div>
+                  <p class="subtle">签字区域为空，建议客户补签后重新上传。</p>
+                  <button class="btn">标记人工已确认</button>
+                </div>
+                <div class="review-item">
+                  <div class="risk-line"><span>审计记录</span><span class="tag blue">可追溯</span></div>
+                  <p class="subtle">模型版本、提示词版本、来源模板和人工确认动作将写入 AuditLog。</p>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <div class="view" id="assistant">
+          <div class="page-head">
+            <div>
+              <h1>AI 企服知识助手</h1>
+              <p class="subtle">回答必须带来源；税务和法律结论转人工确认</p>
+            </div>
+            <button class="btn">查看来源库</button>
+          </div>
+          <div class="split">
+            <div class="band">
+              <div class="band-head"><h2 class="band-title">问答记录</h2><span class="tag blue">RAG</span></div>
+              <div class="band-body assistant-box">
+                <div class="message"><strong>员工提问</strong>食品经营许可证首次办理，客户是 60 平小餐饮，需要先收哪些材料？</div>
+                <div class="message ai">
+                  <strong>AI 建议</strong>
+                  先收营业执照、经营场所平面图、食品安全制度、负责人身份证、从业人员健康证、租赁合同或产权证明。若现场布局涉及冷食或自制饮品，应由资质顾问确认材料差异。
+                </div>
+                <div class="sources">
+                  <span class="source">食品许可 SOP #3</span>
+                  <span class="source">南京小餐饮材料模板 #2</span>
+                  <span class="source">客服报价口径 #7</span>
+                </div>
+                <div class="message"><strong>低置信度转人工</strong>涉及“7 天拿证”承诺，系统已阻止自动外发。</div>
+              </div>
+            </div>
+            <aside class="band">
+              <div class="band-head"><h2 class="band-title">常用问题</h2></div>
+              <div class="band-body doc-list">
+                <button class="btn">工商注册地址材料有哪些？</button>
+                <button class="btn">代账月报怎么给老板解释？</button>
+                <button class="btn">研发费用加计扣除谁确认？</button>
+                <button class="btn">许可证材料缺失如何催办？</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <div class="view" id="portal">
+          <div class="page-head">
+            <div>
+              <h1>客户门户预览</h1>
+              <p class="subtle">客户只看到本企业授权数据和可公开进度</p>
+            </div>
+            <button class="btn primary">生成客户链接</button>
+          </div>
+          <div class="portal-shell">
+            <div class="portal-top">
+              <strong>南京睿启科技有限公司</strong>
+              <span class="tag blue">工商注册办理中</span>
+            </div>
+            <div class="portal-body">
+              <div class="mini-card">
+                <strong>当前节点：注册地址材料确认</strong>
+                <p class="subtle">还需补充租赁合同出租方盖章页。负责人李晨将在材料齐全后进入提交前复核。</p>
+                <div class="progress"><span style="width: 52%"></span></div>
+                <div class="mini-row"><span>已完成 3 个节点</span><span>预计下一步：人工复核</span></div>
+              </div>
+              <div class="mini-card">
+                <strong>待处理材料</strong>
+                <span class="tag red">租赁合同盖章页</span>
+                <span class="tag orange">章程确认页签字</span>
+                <button class="btn primary">上传材料</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="view" id="reports">
+          <div class="page-head">
+            <div>
+              <h1>报告与提醒</h1>
+              <p class="subtle">月报解释、交付证明、到期提醒和续费机会</p>
+            </div>
+            <button class="btn primary">生成交付报告</button>
+          </div>
+          <div class="dashboard-grid">
+            <div class="band">
+              <div class="band-head"><h2 class="band-title">本周提醒分布</h2><span class="tag green">42 条</span></div>
+              <div class="band-body">
+                <div class="chart-row">
+                  <div class="bar" style="height: 48%"><span>周一</span></div>
+                  <div class="bar green" style="height: 70%"><span>周二</span></div>
+                  <div class="bar orange" style="height: 56%"><span>周三</span></div>
+                  <div class="bar red" style="height: 86%"><span>周四</span></div>
+                  <div class="bar" style="height: 62%"><span>周五</span></div>
+                  <div class="bar green" style="height: 36%"><span>周六</span></div>
+                  <div class="bar" style="height: 24%"><span>周日</span></div>
+                </div>
+              </div>
+            </div>
+            <aside class="band">
+              <div class="band-head"><h2 class="band-title">高价值机会</h2><span class="tag orange">¥86k</span></div>
+              <div class="band-body doc-list">
+                <div class="mini-card"><strong>云川贸易 · 代账续费</strong><span class="subtle">剩 21 天 · 建议本周联系</span></div>
+                <div class="mini-card"><strong>青禾餐饮 · 许可证到期</strong><span class="subtle">剩 35 天 · 建议追加提醒服务</span></div>
+                <div class="mini-card"><strong>启明智能 · 商标监控</strong><span class="subtle">新增相似商标风险提醒</span></div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const navButtons = Array.from(document.querySelectorAll('.nav button'));
+    const views = Array.from(document.querySelectorAll('.view'));
+
+    function setView(target) {
+      const matched = navButtons.some((item) => item.dataset.view === target);
+      const next = matched ? target : 'dashboard';
+      navButtons.forEach((item) => item.classList.toggle('active', item.dataset.view === next));
+      views.forEach((view) => view.classList.toggle('active', view.id === next));
+    }
+
+    navButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        setView(button.dataset.view);
+      });
+    });
+
+    const initialView = new URLSearchParams(window.location.search).get('view') || window.location.hash.replace('#', '');
+    if (initialView) {
+      setView(initialView);
+    }
+  </script>
+</body>
+</html>

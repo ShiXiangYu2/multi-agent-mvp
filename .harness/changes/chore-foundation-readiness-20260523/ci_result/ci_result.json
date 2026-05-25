@@ -1,0 +1,9 @@
+{
+  "status": "local_passed",
+  "reason": "No remote CI is configured for this local readiness change.",
+  "local_gates": [
+    "backend pytest",
+    "frontend build",
+    "stophook"
+  ]
+}
