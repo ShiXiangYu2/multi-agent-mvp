@@ -31,7 +31,14 @@ class KnowledgeBaseService:
     ) -> None:
         self.session = session
         self.settings = settings or get_settings()
-        self.rag_engine = rag_engine or RAGEngine(self.settings.data_dir / "chroma")
+        self._rag_engine = rag_engine
+
+    def _get_rag_engine(self) -> RAGEngine:
+        """Return the RAG engine, creating it lazily if needed."""
+
+        if self._rag_engine is None:
+            self._rag_engine = RAGEngine(self.settings.data_dir / "chroma")
+        return self._rag_engine
 
     async def create_knowledge_base(self, payload: KnowledgeBaseCreate) -> KnowledgeBase:
         """Create and persist a knowledge base."""
@@ -91,7 +98,7 @@ class KnowledgeBaseService:
         knowledge_base = await self.get_knowledge_base(knowledge_base_id)
         documents = await self.list_documents(knowledge_base_id)
         for document in documents:
-            self.rag_engine.delete_document(document.id)
+            self._get_rag_engine().delete_document(document.id)
             self._unlink_document(document.file_path)
         await self.session.delete(knowledge_base)
         await self.session.commit()
@@ -140,7 +147,7 @@ class KnowledgeBaseService:
 
         document.file_path = str(file_path)
 
-        indexed_count = self.rag_engine.index_document(
+        indexed_count = self._get_rag_engine().index_document(
             knowledge_base_id=knowledge_base_id,
             document_id=document.id,
             source=document.filename,
@@ -175,7 +182,7 @@ class KnowledgeBaseService:
                 status_code=404,
                 detail=document_id,
             )
-        self.rag_engine.delete_document(document.id)
+        self._get_rag_engine().delete_document(document.id)
         self._unlink_document(document.file_path)
         await self.session.delete(document)
         await self.session.commit()
@@ -189,7 +196,7 @@ class KnowledgeBaseService:
         """Run RAG retrieval for one knowledge base."""
 
         await self.get_knowledge_base(knowledge_base_id)
-        results = self.rag_engine.search(knowledge_base_id, query, limit)
+        results = self._get_rag_engine().search(knowledge_base_id, query, limit)
         return [
             KnowledgeQueryResult(
                 document_id=result.document_id,
