@@ -12,6 +12,7 @@ from src.api.v1.chat import router as chat_router
 from src.api.v1.customer_companies import router as customer_companies_router
 from src.api.v1.knowledge_bases import router as knowledge_bases_router
 from src.api.v1.materials import router as materials_router
+from src.api.v1.materials_aggregate import router as materials_aggregate_router
 from src.api.v1.model_profiles import router as model_profiles_router
 from src.api.v1.reminders import router as reminders_router
 from src.api.v1.reports import router as reports_router
@@ -36,6 +37,7 @@ api_router.include_router(chat_router)
 api_router.include_router(customer_companies_router)
 api_router.include_router(knowledge_bases_router)
 api_router.include_router(materials_router)
+api_router.include_router(materials_aggregate_router)
 api_router.include_router(model_profiles_router)
 api_router.include_router(reminders_router)
 api_router.include_router(reports_router)

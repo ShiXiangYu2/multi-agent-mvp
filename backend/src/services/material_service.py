@@ -128,6 +128,28 @@ class MaterialService:
         await self.session.commit()
         return await self._get_submission(service_order_id, submission.id)
 
+    async def list_all_submissions(
+        self,
+        page: int = 1,
+        page_size: int = 50,
+        ai_review_status: str | None = None,
+        human_review_status: str | None = None,
+    ) -> list[MaterialSubmission]:
+        """List material submissions across all service orders with optional status filters."""
+
+        query = (
+            select(MaterialSubmission)
+            .options(selectinload(MaterialSubmission.material_requirement))
+            .order_by(MaterialSubmission.submitted_at.desc())
+        )
+        if ai_review_status:
+            query = query.where(MaterialSubmission.ai_review_status == ai_review_status)
+        if human_review_status:
+            query = query.where(MaterialSubmission.human_review_status == human_review_status)
+        offset = (page - 1) * page_size
+        result = await self.session.execute(query.offset(offset).limit(page_size))
+        return list(result.scalars().all())
+
     async def list_submissions(self, service_order_id: str) -> list[MaterialSubmission]:
         """List uploaded material metadata for a service order."""
 
